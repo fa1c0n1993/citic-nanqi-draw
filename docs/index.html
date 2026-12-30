@@ -890,17 +890,19 @@
         const empDone = EMPLOYEES.length - state.remainingEmployees.length;
 
         if (state.phase === 'leader') {
+          const nextTable = state.tables.find((t) => !t.leader) || state.tables[0];
           elPhasePill.classList.remove('done');
           elPhaseText.textContent = '第一阶段：领导抽签 ' + leadersDone + '/' + LEADERS.length;
-          elBtnDraw.textContent = '抽取领导座位';
+          elBtnDraw.textContent = '抽取' + nextTable.label + '领导';
           elBtnDraw.classList.remove('done');
           elBtnDraw.disabled = state.isAnimating;
           elBtnAuto.disabled = false;
           elHint.textContent = '待抽领导：' + state.remainingLeaders.map((l) => l.name).join('、');
         } else if (state.phase === 'employee') {
+          const nextTable = state.tables.find((t) => t.seats.some((s, i) => i >= 1 && !s)) || state.tables[0];
           elPhasePill.classList.remove('done');
           elPhaseText.textContent = '第二阶段：员工抽签 ' + empDone + '/' + EMPLOYEES.length;
-          elBtnDraw.textContent = '抽取员工座位（剩 ' + state.remainingEmployees.length + ' 人）';
+          elBtnDraw.textContent = '抽取' + nextTable.label + '员工（剩 ' + state.remainingEmployees.length + ' 人）';
           elBtnDraw.classList.remove('done');
           elBtnDraw.disabled = state.isAnimating;
           elBtnAuto.disabled = false;
@@ -1022,29 +1024,26 @@
         let person, displayLabel, targetTable, targetSeatIdx;
 
         if (isLeaderPhase) {
-          const pickedLeader = pickRandom(state.remainingLeaders);
-          person = pickedLeader.item;
-          displayLabel = person.name;
-          if (person.id === 'zhou') {
-            targetTable = state.tables[0];
+          targetTable = state.tables.find((t) => !t.leader);
+          if (targetTable.id === 0) {
+            person = state.remainingLeaders.find((l) => l.id === 'zhou') || pickRandom(state.remainingLeaders).item;
           } else {
-            const emptyOtherTables = state.tables.filter((t) => t.id !== 0 && !t.leader);
-            targetTable = pickRandom(emptyOtherTables).item;
+            person = pickRandom(state.remainingLeaders).item;
           }
+          displayLabel = person.name;
           targetSeatIdx = 0;
         } else {
           const pickedEmp = pickRandom(state.remainingEmployees);
           person = pickedEmp.item;
           displayLabel = person;
-          const availableSeats = [];
-          state.tables.forEach((t) => {
-            for (let s = 1; s < t.seats.length; s++) {
-              if (!t.seats[s]) availableSeats.push({ table: t, seatIdx: s });
+          for (const t of state.tables) {
+            const idx = t.seats.findIndex((s, i) => i >= 1 && !s);
+            if (idx !== -1) {
+              targetTable = t;
+              targetSeatIdx = idx;
+              break;
             }
-          });
-          const chosen = pickRandom(availableSeats).item;
-          targetTable = chosen.table;
-          targetSeatIdx = chosen.seatIdx;
+          }
         }
 
         // Brief rolling shuffle animation

@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="中信银行南七支行抽签小程序：三桌圆桌随机抽签，先抽领导座位，再抽员工座位，名字飞入对应坐席！" />
+  <meta property="og:title" content="中信银行南七支行抽签" />
+  <meta property="og:description" content="周纲行长桌 · 祖行长桌 · 许行长桌，点击抽签，名字飞入对应座位！" />
+  <meta name="theme-color" content="#7E0A12" />
+  <title>中信银行南七支行抽签</title>
+  <style>
+    :root {
+      --bg-dark: #4B0509;
+      --bg-mid: #7E0A12;
+      --bg-bright: #A8121D;
+      --gold-1: #FFF2C6;
+      --gold-2: #F2CB74;
+      --gold-3: #D49B38;
+      --gold-4: #9E6B14;
+      --cream: #FFF8EC;
+      --table-red-1: #9F131D;
+      --table-red-2: #6B080F;
+      --shadow-deep: rgba(34, 2, 4, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--cream);
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 18%, rgba(235, 62, 62, 0.35), transparent 70%),
+        radial-gradient(circle at 50% 55%, var(--bg-bright) 0%, var(--bg-mid) 46%, var(--bg-dark) 100%);
+      overflow-x: hidden;
+    }
+
+    /* Subtle festive corner watermark pattern */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(rgba(242, 203, 116, 0.08) 1px, transparent 1px),
+        radial-gradient(rgba(242, 203, 116, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 8px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 4px 6px 6px;
+      flex-shrink: 0;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--gold-2);
+      opacity: 0.92;
+      margin-bottom: 3px;
+    }
+
+    .brand-tag::before,
+    .brand-tag::after {
+      content: "";
+      width: 18px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-2));
+    }
+
+    .brand-tag::after {
+      background: linear-gradient(90deg, var(--gold-2), transparent);
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(20px, 5.4vw, 25px);
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      background: linear-gradient(180deg, #FFF7DA 0%, #F2CB74 55%, #D3962E 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .status-bar {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold-1);
+      background: rgba(58, 4, 8, 0.56);
+      border: 1px solid rgba(242, 203, 116, 0.48);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    .phase-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold-2);
+      box-shadow: 0 0 8px var(--gold-2);
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    .phase-pill.done .phase-dot {
+      background: #6DF2A0;
+      box-shadow: 0 0 8px #6DF2A0;
+      animation: none;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    .mini-actions {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid rgba(242, 203, 116, 0.38);
+      background: rgba(255, 240, 200, 0.09);
+      color: var(--gold-1);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.12s;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.94);
+      background: rgba(242, 203, 116, 0.22);
+    }
+
+    /* Tables Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding: 4px 0 6px;
+    }
+
+    .table-row-top {
+      display: flex;
+      justify-content: center;
+    }
+
+    .table-row-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .table-wrap {
+      position: relative;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .table-wrap.top {
+      width: min(82%, 340px);
+      aspect-ratio: 1.24 / 1;
+    }
+
+    .table-wrap.bottom {
+      width: 100%;
+      aspect-ratio: 1.02 / 1;
+    }
+
+    /* Round table disc */
+    .table-disc {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 38% 32%, #B81A24 0%, var(--table-red-1) 48%, var(--table-red-2) 100%);
+      border: 3px solid var(--gold-2);
+      box-shadow:
+        0 0 0 2px rgba(158, 107, 20, 0.72),
+        0 0 0 5px rgba(242, 203, 116, 0.14),
+        0 10px 24px var(--shadow-deep),
+        inset 0 2px 12px rgba(255, 224, 150, 0.22),
+        inset 0 -8px 18px rgba(32, 2, 4, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      transition: box-shadow 0.45s ease, transform 0.35s ease;
+    }
+
+    .table-wrap.top .table-disc {
+      width: 47%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .table-wrap.bottom .table-disc {
+      width: 48%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .table-disc::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1px dashed rgba(242, 203, 116, 0.45);
+      pointer-events: none;
+    }
+
+    .table-disc.has-leader {
+      box-shadow:
+        0 0 0 2px rgba(242, 203, 116, 0.85),
+        0 0 20px rgba(242, 203, 116, 0.38),
+        0 10px 24px var(--shadow-deep),
+        inset 0 2px 14px rgba(255, 232, 168, 0.35),
+        inset 0 -8px 18px rgba(42, 4, 6, 0.5);
+    }
+
+    .table-disc.flash {
+      animation: tableGlow 0.75s ease-out;
+    }
+
+    @keyframes tableGlow {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      35% {
+        transform: translate(-50%, -50%) scale(1.09);
+        box-shadow:
+          0 0 0 3px #FFF2C6,
+          0 0 32px rgba(255, 218, 120, 0.92),
+          0 10px 24px var(--shadow-deep);
+      }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .table-no {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: rgba(255, 236, 190, 0.78);
+      margin-bottom: 2px;
+    }
+
+    .table-title {
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--gold-1);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .table-wrap.top .table-title {
+      font-size: clamp(13px, 3.8vw, 17px);
+    }
+
+    .table-wrap.bottom .table-title {
+      font-size: clamp(10.5px, 2.95vw, 13px);
+    }
+
+    .table-disc:not(.has-leader) .table-title {
+      color: rgba(255, 232, 185, 0.65);
+      font-weight: 600;
+    }
+
+    .table-count {
+      margin-top: 3px;
+      font-size: 9.5px;
+      color: rgba(255, 236, 190, 0.72);
+    }
+
+    /* Seat pills around table */
+    .seat {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.3s ease;
+      z-index: 2;
+    }
+
+    .seat.empty {
+      min-width: 24px;
+      height: 18px;
+      padding: 0 6px;
+      font-size: 9px;
+      color: rgba(255, 235, 190, 0.42);
+      border: 1px dashed rgba(242, 203, 116, 0.34);
+      background: rgba(54, 4, 8, 0.36);
+    }
+
+    .seat.empty.leader-seat {
+      border-color: rgba(242, 203, 116, 0.68);
+      color: rgba(255, 230, 150, 0.78);
+      background: rgba(158, 107, 20, 0.22);
+      height: 20px;
+      padding: 0 7px;
+      font-weight: 600;
+    }
+
+    .seat.filled {
+      padding: 2.5px 6.5px;
+      font-size: clamp(9.5px, 2.55vw, 11.5px);
+      font-weight: 700;
+      color: #5C070D;
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFECC0 100%);
+      border: 1px solid #E3B353;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .table-wrap.top .seat.filled {
+      padding: 3px 8px;
+      font-size: clamp(10.5px, 2.9vw, 12.5px);
+    }
+
+    .seat.filled.leader-seat {
+      color: #4A1900;
+      background: linear-gradient(180deg, #FFF4C8 0%, #F4C45E 52%, #D79628 100%);
+      border: 1.5px solid #FFF7DA;
+      box-shadow: 0 0 14px rgba(244, 196, 94, 0.78), 0 3px 8px rgba(0, 0, 0, 0.42);
+      z-index: 4;
+      padding: 3px 8px;
+    }
+
+    .seat.filled.leader-seat::before {
+      content: "★";
+      font-size: 9px;
+      margin-right: 2px;
+      color: #8A2C00;
+    }
+
+    .seat.target-highlight {
+      border-color: #FFF4C8 !important;
+      background: rgba(244, 196, 94, 0.38) !important;
+      box-shadow: 0 0 16px rgba(255, 222, 125, 0.92);
+      transform: translate(-50%, -50%) scale(1.18);
+    }
+
+    .seat.just-landed {
+      animation: seatLand 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 6;
+    }
+
+    @keyframes seatLand {
+      0% { transform: translate(-50%, -50%) scale(1.55); box-shadow: 0 0 26px #FFE696; }
+      55% { transform: translate(-50%, -50%) scale(0.95); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    /* Draw reveal dock + controls */
+    .dock {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(64, 5, 10, 0.78), rgba(40, 2, 5, 0.92));
+      border: 1px solid rgba(242, 203, 116, 0.42);
+      border-radius: 18px;
+      padding: 10px 12px 12px;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 232, 175, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    .reveal-area {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(128, 12, 20, 0.45);
+      border: 1px solid rgba(242, 203, 116, 0.28);
+    }
+
+    .reveal-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .reveal-label {
+      font-size: 10px;
+      color: rgba(255, 228, 172, 0.78);
+      letter-spacing: 0.5px;
+    }
+
+    .reveal-name {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--gold-1);
+      letter-spacing: 1px;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .reveal-name.rolling {
+      color: #FFF7DA;
+      text-shadow: 0 0 14px rgba(255, 210, 100, 0.9);
+    }
+
+    .reveal-dest {
+      font-size: 11px;
+      color: var(--gold-2);
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .draw-btn {
+      flex: 1;
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #541400;
+      background: linear-gradient(180deg, #FFF0B8 0%, #F4C358 55%, #D38E20 100%);
+      box-shadow:
+        0 4px 0 #8F5B0C,
+        0 8px 20px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .draw-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 #8F5B0C,
+        0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .draw-btn:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+      filter: saturate(0.82);
+    }
+
+    .draw-btn.done {
+      color: #FFF8E6;
+      background: linear-gradient(180deg, #1E9E63 0%, #147447 100%);
+      box-shadow: 0 4px 0 #0A462B, 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .auto-btn {
+      appearance: none;
+      border: 1px solid rgba(242, 203, 116, 0.52);
+      border-radius: 14px;
+      padding: 0 13px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-1);
+      background: rgba(255, 224, 150, 0.12);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .auto-btn.active {
+      background: rgba(244, 196, 94, 0.28);
+      border-color: #FFF2C6;
+    }
+
+    .auto-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .remaining-hint {
+      margin-top: 7px;
+      text-align: center;
+      font-size: 10.5px;
+      color: rgba(255, 234, 190, 0.7);
+    }
+
+    /* Flying badge overlay */
+    .fly-badge {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 999;
+      pointer-events: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      color: #4A1900;
+      background: linear-gradient(180deg, #FFFDF0 0%, #FFE494 55%, #E7A934 100%);
+      border: 2px solid #FFFFFF;
+      box-shadow:
+        0 0 24px rgba(255, 220, 120, 0.98),
+        0 0 48px rgba(255, 168, 40, 0.7),
+        0 6px 18px rgba(0, 0, 0, 0.45);
+      transform: translate(-50%, -50%);
+      will-change: transform, opacity;
+    }
+
+    .fly-badge.leader {
+      font-size: 16px;
+      padding: 7px 16px;
+      background: linear-gradient(180deg, #FFF8D6 0%, #F7C752 50%, #D98E1A 100%);
+    }
+
+    .spark {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 998;
+      background: radial-gradient(circle, #FFFDF0 0%, #FFD466 55%, transparent 100%);
+      transform: translate(-50%, -50%);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 990;
+    }
+
+    /* Modal */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(24, 2, 4, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #8B0F17 0%, #52060B 100%);
+      border: 1.5px solid rgba(242, 203, 116, 0.6);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(242, 203, 116, 0.25);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-1);
+    }
+
+    .modal-close {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--gold-1);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--cream);
+    }
+
+    .group-card {
+      background: rgba(42, 3, 6, 0.45);
+      border: 1px solid rgba(242, 203, 116, 0.28);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .group-card-title {
+      font-weight: 800;
+      color: var(--gold-2);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .name-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 244, 214, 0.14);
+      border: 1px solid rgba(242, 203, 116, 0.35);
+      color: var(--cream);
+    }
+
+    .chip.drawn {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .chip.leader {
+      background: linear-gradient(180deg, #F6C860, #CF8B1D);
+      color: #4A1900;
+      font-weight: 700;
+      border-color: #FFF2C6;
+    }
+
+    .modal-foot {
+      padding: 10px 16px 14px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid rgba(242, 203, 116, 0.22);
+    }
+
+    .copy-btn {
+      flex: 1;
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #4E1600;
+      background: linear-gradient(180deg, #FFF0B8, #E3A739);
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      z-index: 1200;
+      background: rgba(28, 3, 5, 0.92);
+      color: var(--gold-1);
+      border: 1px solid rgba(242, 203, 116, 0.6);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app">
+    <header class="header">
+      <div class="brand-tag">CITIC BANK · 南七支行</div>
+      <h1 class="title">中信银行南七支行抽签</h1>
+      <div class="status-bar">
+        <span id="phase-pill" class="phase-pill">
+          <span class="phase-dot"></span>
+          <span id="phase-text">第一阶段：领导抽签 0/3</span>
+        </span>
+        <div class="mini-actions">
+          <button class="mini-btn" id="btn-roster" type="button">名单</button>
+          <button class="mini-btn" id="btn-summary" type="button">总览</button>
+          <button class="mini-btn" id="btn-reset" type="button">重置</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="table-row-top">
+        <div class="table-wrap top" id="table-wrap-0"></div>
+      </div>
+      <div class="table-row-bottom">
+        <div class="table-wrap bottom" id="table-wrap-1"></div>
+        <div class="table-wrap bottom" id="table-wrap-2"></div>
+      </div>
+    </main>
+
+    <section class="dock">
+      <div class="reveal-area" id="reveal-area">
+        <div class="reveal-left">
+          <span class="reveal-label" id="reveal-label">准备就绪 · 先抽领导座位</span>
+          <div class="reveal-name" id="reveal-name">点击下方开始抽签</div>
+        </div>
+        <div class="reveal-dest" id="reveal-dest">共 3 桌 · 26 人</div>
+      </div>
+      <div class="btn-row">
+        <button class="draw-btn" id="btn-draw" type="button">抽取领导座位</button>
+        <button class="auto-btn" id="btn-auto" type="button">自动连抽</button>
+      </div>
+      <div class="remaining-hint" id="remaining-hint">待抽领导：周纲行长、祖行长、许行长</div>
+    </section>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-mask" id="modal-mask">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-title">标题</div>
+        <button class="modal-close" id="modal-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-foot" style="display:none;">
+        <button class="copy-btn" id="btn-copy-summary" type="button">复制分桌结果（可发微信群）</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // === Exact Roster (3 Leaders + 23 Employees = 26 People) ===
+      const LEADERS = [
+        { id: 'zhou', name: '周纲行长', shortName: '周纲行长', tableTitle: '周纲行长桌' },
+        { id: 'zu', name: '祖行长', fullName: '祖国恒', shortName: '祖行长', tableTitle: '祖行长桌' },
+        { id: 'xu', name: '许行长', fullName: '许璐璐', shortName: '许行长', tableTitle: '许行长桌' }
+      ];
+
+      const EMPLOYEES = [
+        '钱坤', '刘静静', '王艳', '梁晶晶', '焦朋林',
+        '刘娟娟', '邱琛玮', '刘加陈', '汪瑾', '李鲍',
+        '张雨枫', '储嘉惠', '杨阳', '魏正康', '秦祖龙',
+        '卫娇龙', '杨晓月', '张若彤', '王婧',
+        '何师傅', '盛师傅', '金大姐', '顾冰彦'
+      ];
+
+      // Table capacities: 1 leader + 8/8/7 employees = 9/9/8 = 26 total seats
+      const TABLE_CONFIGS = [
+        { id: 0, label: '一号桌', seatCount: 9, layout: 'top', rx: 40.5, ry: 40.5, cy: 52 },
+        { id: 1, label: '二号桌', seatCount: 9, layout: 'bottom', rx: 38.5, ry: 39.5, cy: 52 },
+        { id: 2, label: '三号桌', seatCount: 8, layout: 'bottom', rx: 38.5, ry: 39.5, cy: 52 }
+      ];
+
+      // Compute elliptical ring positions around each table (seat 0 is always 12 o'clock leader seat)
+      function getSeatCoords(cfg) {
+        const coords = [];
+        for (let i = 0; i < cfg.seatCount; i++) {
+          const angleDeg = -90 + (360 / cfg.seatCount) * i;
+          const rad = (angleDeg * Math.PI) / 180;
+          coords.push({
+            x: 50 + cfg.rx * Math.cos(rad),
+            y: cfg.cy + cfg.ry * Math.sin(rad)
+          });
+        }
+        return coords;
+      }
+
+      // === State ===
+      let state = createInitialState();
+
+      function createInitialState() {
+        return {
+          tables: TABLE_CONFIGS.map((cfg) => ({
+            ...cfg,
+            leader: null,
+            seats: new Array(cfg.seatCount).fill(null) // seats[0] is leader
+          })),
+          remainingLeaders: [...LEADERS],
+          remainingEmployees: [...EMPLOYEES],
+          phase: 'leader', // 'leader' | 'employee' | 'done'
+          isAnimating: false,
+          autoMode: false,
+          autoTimer: null
+        };
+      }
+
+      // === DOM Elements ===
+      const elPhasePill = document.getElementById('phase-pill');
+      const elPhaseText = document.getElementById('phase-text');
+      const elRevealLabel = document.getElementById('reveal-label');
+      const elRevealName = document.getElementById('reveal-name');
+      const elRevealDest = document.getElementById('reveal-dest');
+      const elBtnDraw = document.getElementById('btn-draw');
+      const elBtnAuto = document.getElementById('btn-auto');
+      const elHint = document.getElementById('remaining-hint');
+      const elModalMask = document.getElementById('modal-mask');
+      const elModalTitle = document.getElementById('modal-title');
+      const elModalBody = document.getElementById('modal-body');
+      const elModalFoot = document.getElementById('modal-foot');
+      const elToast = document.getElementById('toast');
+
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => elToast.classList.remove('show'), 1800);
+      }
+
+      function renderTables() {
+        state.tables.forEach((table) => {
+          const wrap = document.getElementById('table-wrap-' + table.id);
+          const coords = getSeatCoords(table);
+          const filledCount = table.seats.filter(Boolean).length;
+
+          const disc = document.createElement('div');
+          disc.className = 'table-disc' + (table.leader ? ' has-leader' : '');
+          disc.id = 'table-disc-' + table.id;
+          disc.innerHTML =
+            '<div class="table-no">' + table.label + '</div>' +
+            '<div class="table-title">' + (table.leader ? table.leader.tableTitle : '待抽领导') + '</div>' +
+            '<div class="table-count">' + filledCount + '/' + table.seatCount + ' 人</div>';
+
+          wrap.innerHTML = '';
+          wrap.appendChild(disc);
+
+          table.seats.forEach((occupant, sIdx) => {
+            const seat = document.createElement('div');
+            seat.id = 'seat-' + table.id + '-' + sIdx;
+            const isLeaderSeat = sIdx === 0;
+            seat.className =
+              'seat ' +
+              (occupant ? 'filled' : 'empty') +
+              (isLeaderSeat ? ' leader-seat' : '');
+            seat.style.left = coords[sIdx].x.toFixed(2) + '%';
+            seat.style.top = coords[sIdx].y.toFixed(2) + '%';
+            seat.textContent = occupant ? occupant.shortName || occupant.name || occupant : (isLeaderSeat ? '主位' : sIdx);
+            wrap.appendChild(seat);
+          });
+        });
+      }
+
+      function updateStatusUI() {
+        const leadersDone = LEADERS.length - state.remainingLeaders.length;
+        const empDone = EMPLOYEES.length - state.remainingEmployees.length;
+
+        if (state.phase === 'leader') {
+          elPhasePill.classList.remove('done');
+          elPhaseText.textContent = '第一阶段：领导抽签 ' + leadersDone + '/' + LEADERS.length;
+          elBtnDraw.textContent = '抽取领导座位';
+          elBtnDraw.classList.remove('done');
+          elBtnDraw.disabled = state.isAnimating;
+          elBtnAuto.disabled = false;
+          elHint.textContent = '待抽领导：' + state.remainingLeaders.map((l) => l.name).join('、');
+        } else if (state.phase === 'employee') {
+          elPhasePill.classList.remove('done');
+          elPhaseText.textContent = '第二阶段：员工抽签 ' + empDone + '/' + EMPLOYEES.length;
+          elBtnDraw.textContent = '抽取员工座位（剩 ' + state.remainingEmployees.length + ' 人）';
+          elBtnDraw.classList.remove('done');
+          elBtnDraw.disabled = state.isAnimating;
+          elBtnAuto.disabled = false;
+          const preview = state.remainingEmployees.slice(0, 6).join('、');
+          elHint.textContent =
+            '待抽员工：' + preview + (state.remainingEmployees.length > 6 ? ' 等 ' + state.remainingEmployees.length + ' 人' : '');
+        } else {
+          elPhasePill.classList.add('done');
+          elPhaseText.textContent = '抽签完成 · 共 26 人已全部落座';
+          elBtnDraw.textContent = '全部抽签完成（点击看总览）';
+          elBtnDraw.classList.add('done');
+          elBtnDraw.disabled = false;
+          elBtnAuto.disabled = true;
+          stopAuto();
+          elHint.textContent = '可点击右上角「总览」复制结果发送到微信群';
+        }
+        elBtnAuto.textContent = state.autoMode ? '暂停连抽' : '自动连抽';
+        elBtnAuto.classList.toggle('active', state.autoMode);
+      }
+
+      function sleep(ms) {
+        return new Promise((r) => setTimeout(r, ms));
+      }
+
+      function pickRandom(arr) {
+        const idx = Math.floor(Math.random() * arr.length);
+        return { item: arr[idx], idx };
+      }
+
+      // Create spark particle burst at target screen coordinates
+      function burstSparks(cx, cy, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const spark = document.createElement('div');
+          spark.className = 'spark';
+          spark.style.left = cx + 'px';
+          spark.style.top = cy + 'px';
+          document.body.appendChild(spark);
+
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const dist = 24 + Math.random() * 34;
+          const tx = Math.cos(angle) * dist;
+          const ty = Math.sin(angle) * dist;
+
+          const anim = spark.animate(
+            [
+              { transform: 'translate(-50%, -50%) scale(1.2)', opacity: 1 },
+              { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0.2)`, opacity: 0 }
+            ],
+            { duration: 520 + Math.random() * 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+          );
+          anim.onfinish = () => spark.remove();
+        }
+      }
+
+      // Animate glowing name badge flying from reveal card to exact seat coordinates
+      function flyNameToTarget(label, fromEl, toEl, isLeader) {
+        return new Promise((resolve) => {
+          const fromRect = fromEl.getBoundingClientRect();
+          const toRect = toEl.getBoundingClientRect();
+          const startX = fromRect.left + fromRect.width / 2;
+          const startY = fromRect.top + fromRect.height / 2;
+          const endX = toRect.left + toRect.width / 2;
+          const endY = toRect.top + toRect.height / 2;
+
+          // Curved midpoint lifted upward for dynamic arc effect
+          const midX = (startX + endX) / 2 + (startX < endX ? -18 : 18);
+          const midY = Math.min(startY, endY) - 48;
+
+          const badge = document.createElement('div');
+          badge.className = 'fly-badge' + (isLeader ? ' leader' : '');
+          badge.textContent = (isLeader ? '★ ' : '') + label;
+          badge.style.left = startX + 'px';
+          badge.style.top = startY + 'px';
+          document.body.appendChild(badge);
+
+          const duration = state.autoMode ? 480 : 760;
+          const anim = badge.animate(
+            [
+              { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 1, offset: 0 },
+              {
+                transform: `translate(calc(-50% + ${midX - startX}px), calc(-50% + ${midY - startY}px)) scale(1.38)`,
+                opacity: 1,
+                offset: 0.48
+              },
+              {
+                transform: `translate(calc(-50% + ${endX - startX}px), calc(-50% + ${endY - startY}px)) scale(0.86)`,
+                opacity: 0.96,
+                offset: 1
+              }
+            ],
+            {
+              duration,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'forwards'
+            }
+          );
+
+          anim.onfinish = () => {
+            badge.remove();
+            burstSparks(endX, endY, isLeader ? 18 : 11);
+            resolve();
+          };
+        });
+      }
+
+      async function performDraw() {
+        if (state.isAnimating) return;
+        if (state.phase === 'done') {
+          openSummaryModal();
+          return;
+        }
+
+        state.isAnimating = true;
+        updateStatusUI();
+
+        const isLeaderPhase = state.phase === 'leader';
+
+        // Pick winner & target seat
+        let person, displayLabel, targetTable, targetSeatIdx;
+
+        if (isLeaderPhase) {
+          const pickedLeader = pickRandom(state.remainingLeaders);
+          person = pickedLeader.item;
+          displayLabel = person.name;
+          const emptyLeaderTables = state.tables.filter((t) => !t.leader);
+          targetTable = pickRandom(emptyLeaderTables).item;
+          targetSeatIdx = 0;
+        } else {
+          const pickedEmp = pickRandom(state.remainingEmployees);
+          person = pickedEmp.item;
+          displayLabel = person;
+          const availableSeats = [];
+          state.tables.forEach((t) => {
+            for (let s = 1; s < t.seats.length; s++) {
+              if (!t.seats[s]) availableSeats.push({ table: t, seatIdx: s });
+            }
+          });
+          const chosen = pickRandom(availableSeats).item;
+          targetTable = chosen.table;
+          targetSeatIdx = chosen.seatIdx;
+        }
+
+        // Brief rolling shuffle animation
+        const poolNames = isLeaderPhase
+          ? state.remainingLeaders.map((l) => l.name)
+          : state.remainingEmployees;
+
+        elRevealLabel.textContent = isLeaderPhase ? '正在抽取领导主位…' : '正在抽取员工座位…';
+        elRevealDest.textContent = '抽签中…';
+        elRevealName.classList.add('rolling');
+
+        const rollCount = state.autoMode ? 4 : 8;
+        const rollInterval = state.autoMode ? 45 : 62;
+        for (let i = 0; i < rollCount; i++) {
+          const rand = poolNames[Math.floor(Math.random() * poolNames.length)];
+          elRevealName.textContent = rand;
+          await sleep(rollInterval);
+        }
+
+        elRevealName.classList.remove('rolling');
+        elRevealName.textContent = displayLabel;
+        const destTitle = isLeaderPhase
+          ? targetTable.label + ' · 主位'
+          : targetTable.leader.tableTitle + ' · ' + targetSeatIdx + '号位';
+        elRevealLabel.textContent = isLeaderPhase ? '领导就座' : '员工就座';
+        elRevealDest.textContent = '飞往 → ' + destTitle;
+
+        // Highlight target seat before launch
+        const targetSeatEl = document.getElementById('seat-' + targetTable.id + '-' + targetSeatIdx);
+        if (targetSeatEl) targetSeatEl.classList.add('target-highlight');
+
+        await sleep(state.autoMode ? 90 : 180);
+
+        // Fly badge to exact seat coordinates
+        await flyNameToTarget(displayLabel, elRevealName, targetSeatEl, isLeaderPhase);
+
+        // Commit state
+        if (isLeaderPhase) {
+          targetTable.leader = person;
+          targetTable.seats[0] = person;
+          state.remainingLeaders = state.remainingLeaders.filter((l) => l.id !== person.id);
+          if (state.remainingLeaders.length === 0) {
+            state.phase = 'employee';
+          }
+        } else {
+          targetTable.seats[targetSeatIdx] = person;
+          const rmIdx = state.remainingEmployees.indexOf(person);
+          if (rmIdx > -1) state.remainingEmployees.splice(rmIdx, 1);
+          if (state.remainingEmployees.length === 0) {
+            state.phase = 'done';
+          }
+        }
+
+        // Re-render and play landing effects
+        renderTables();
+
+        const landedSeat = document.getElementById('seat-' + targetTable.id + '-' + targetSeatIdx);
+        if (landedSeat) landedSeat.classList.add('just-landed');
+
+        if (isLeaderPhase) {
+          const disc = document.getElementById('table-disc-' + targetTable.id);
+          if (disc) disc.classList.add('flash');
+          elRevealDest.textContent = '已设为 ' + person.tableTitle;
+          if (state.phase === 'employee') {
+            showToast('领导座位已排定！开始员工抽签');
+          }
+        }
+
+        state.isAnimating = false;
+        updateStatusUI();
+
+        if (state.phase === 'done') {
+          launchConfetti();
+          elRevealLabel.textContent = '全部落座完成';
+          elRevealName.textContent = '祝各位抽签顺利！';
+          elRevealDest.textContent = '3 桌 · 26 人';
+          showToast('🎉 全部 26 位抽签完成！');
+        } else if (state.autoMode) {
+          state.autoTimer = setTimeout(performDraw, 180);
+        }
+      }
+
+      function toggleAuto() {
+        if (state.phase === 'done') return;
+        if (state.autoMode) {
+          stopAuto();
+        } else {
+          state.autoMode = true;
+          updateStatusUI();
+          if (!state.isAnimating) performDraw();
+        }
+      }
+
+      function stopAuto() {
+        state.autoMode = false;
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+        updateStatusUI();
+      }
+
+      function resetAll() {
+        if (!confirm('确定清空所有抽签结果，重新开始吗？')) return;
+        stopAuto();
+        state = createInitialState();
+        renderTables();
+        updateStatusUI();
+        elRevealLabel.textContent = '准备就绪 · 先抽领导座位';
+        elRevealName.textContent = '点击下方开始抽签';
+        elRevealDest.textContent = '共 3 桌 · 26 人';
+        showToast('已重置，可重新抽签');
+      }
+
+      // === Modals ===
+      function closeModal() {
+        elModalMask.classList.remove('show');
+      }
+
+      function openRosterModal() {
+        elModalTitle.textContent = '抽签名单（共 26 人）';
+        elModalFoot.style.display = 'none';
+
+        const leaderChips = LEADERS.map((l) => {
+          const isDrawn = !state.remainingLeaders.some((r) => r.id === l.id);
+          return (
+            '<span class="chip leader' +
+            (isDrawn ? ' drawn' : '') +
+            '">' +
+            l.name +
+            (l.fullName ? '（' + l.fullName + '）' : '') +
+            '</span>'
+          );
+        }).join('');
+
+        const empChips = EMPLOYEES.map((name) => {
+          const isDrawn = !state.remainingEmployees.includes(name);
+          return '<span class="chip' + (isDrawn ? ' drawn' : '') + '">' + name + '</span>';
+        }).join('');
+
+        elModalBody.innerHTML =
+          '<div class="group-card">' +
+          '<div class="group-card-title"><span>领导（3 人 · 第一阶段）</span><span>剩 ' +
+          state.remainingLeaders.length +
+          ' 人</span></div>' +
+          '<div class="name-chips">' +
+          leaderChips +
+          '</div>' +
+          '</div>' +
+          '<div class="group-card">' +
+          '<div class="group-card-title"><span>员工（23 人 · 第二阶段）</span><span>剩 ' +
+          state.remainingEmployees.length +
+          ' 人</span></div>' +
+          '<div class="name-chips">' +
+          empChips +
+          '</div>' +
+          '</div>';
+
+        elModalMask.classList.add('show');
+      }
+
+      function buildSummaryText() {
+        const lines = ['【中信银行南七支行抽签结果】'];
+        state.tables.forEach((t) => {
+          const title = t.leader ? t.leader.tableTitle : t.label + '（待定领导）';
+          const emps = t.seats.slice(1).filter(Boolean);
+          lines.push('');
+          lines.push('▸ ' + title + '（' + t.seats.filter(Boolean).length + '/' + t.seatCount + '人）');
+          if (t.leader) lines.push('  主位：' + t.leader.name);
+          lines.push('  坐席：' + (emps.length ? emps.join('、') : '待抽取'));
+        });
+        return lines.join('\n');
+      }
+
+      function openSummaryModal() {
+        elModalTitle.textContent = '分桌结果总览';
+        elModalFoot.style.display = 'flex';
+
+        elModalBody.innerHTML = state.tables
+          .map((t) => {
+            const title = t.leader ? t.leader.tableTitle : t.label + '（待定领导）';
+            const leaderBadge = t.leader
+              ? '<span class="chip leader">★ ' + t.leader.name + '</span>'
+              : '<span class="chip">主位待抽</span>';
+            const empBadges = t.seats
+              .slice(1)
+              .map((name, idx) =>
+                name
+                  ? '<span class="chip">' + (idx + 1) + '. ' + name + '</span>'
+                  : '<span class="chip" style="opacity:.4">' + (idx + 1) + '. 待抽</span>'
+              )
+              .join('');
+            return (
+              '<div class="group-card">' +
+              '<div class="group-card-title"><span>' +
+              title +
+              '</span><span>' +
+              t.seats.filter(Boolean).length +
+              '/' +
+              t.seatCount +
+              ' 人</span></div>' +
+              '<div class="name-chips">' +
+              leaderBadge +
+              empBadges +
+              '</div></div>'
+            );
+          })
+          .join('');
+
+        elModalMask.classList.add('show');
+      }
+
+      async function copySummary() {
+        const text = buildSummaryText();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast('已复制分桌结果，快去微信群粘贴吧');
+        } catch (err) {
+          showToast('复制失败，请长按文字复制');
+        }
+      }
+
+      // === Celebratory Golden Confetti ===
+      function launchConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.scale(dpr, dpr);
+
+        const colors = ['#FFF2C6', '#F4C358', '#E09A26', '#FF6B6B', '#FFFFFF', '#FFDD83'];
+        const pieces = Array.from({ length: 90 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: -20 - Math.random() * window.innerHeight * 0.4,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 3.2,
+          vy: 2.5 + Math.random() * 3.6,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.18,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 0
+        }));
+
+        let frame = 0;
+        function tick() {
+          frame++;
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          let alive = 0;
+          for (const p of pieces) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            p.vy += 0.04;
+            if (p.y < window.innerHeight + 30 && frame < 220) {
+              alive++;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = Math.max(0, 1 - frame / 220);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            }
+          }
+          if (alive > 0) {
+            requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // === Bind Events ===
+      elBtnDraw.addEventListener('click', performDraw);
+      elBtnAuto.addEventListener('click', toggleAuto);
+      document.getElementById('btn-roster').addEventListener('click', openRosterModal);
+      document.getElementById('btn-summary').addEventListener('click', openSummaryModal);
+      document.getElementById('btn-reset').addEventListener('click', resetAll);
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
+      elModalMask.addEventListener('click', (e) => {
+        if (e.target === elModalMask) closeModal();
+      });
+
+      // Init
+      renderTables();
+      updateStatusUI();
+    })();
+  </script>
+</body>
+</html>

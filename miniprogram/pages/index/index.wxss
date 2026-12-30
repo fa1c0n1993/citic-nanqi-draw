@@ -97,9 +97,9 @@
 
 .table-row-bottom {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 4rpx;
+  gap: 8rpx;
 }
 
 .table-wrap {
@@ -108,8 +108,9 @@
 
 .table-wrap.top,
 .table-wrap.bottom {
-  width: 360rpx;
-  height: 360rpx;
+  width: 354rpx;
+  height: 354rpx;
+  flex: 0 0 354rpx;
 }
 
 .table-disc {
@@ -136,8 +137,9 @@
 
 .table-wrap.top .table-disc,
 .table-wrap.bottom .table-disc {
-  width: 164rpx;
-  height: 164rpx;
+  width: 168rpx;
+  height: 168rpx;
+  overflow: hidden;
 }
 
 .table-disc.has-leader {
@@ -171,7 +173,8 @@
 
 .table-wrap.top .table-title,
 .table-wrap.bottom .table-title {
-  font-size: 23rpx;
+  font-size: 22rpx;
+  white-space: nowrap;
 }
 
 .table-count {

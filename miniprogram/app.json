@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "中信银行南七支行抽签",
+    "navigationBarBackgroundColor": "#8C0D16",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#5E070C",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

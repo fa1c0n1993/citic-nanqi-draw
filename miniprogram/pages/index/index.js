@@ -147,12 +147,14 @@ Page({
     let remainingHint = '';
 
     if (phase === 'leader') {
+      const nextTable = this.data.tables.find((t) => !t.leader) || this.data.tables[0];
       phaseText = `第一阶段：领导抽签 ${leadersDone}/${LEADERS.length}`;
-      drawBtnText = '抽取领导座位';
+      drawBtnText = `抽取${nextTable.label}领导`;
       remainingHint = `待抽领导：${remainingLeaders.map((l) => l.name).join('、')}`;
     } else if (phase === 'employee') {
+      const nextTable = this.data.tables.find((t) => t.seats.some((s, i) => i >= 1 && !s.name)) || this.data.tables[0];
       phaseText = `第二阶段：员工抽签 ${empDone}/${EMPLOYEES.length}`;
-      drawBtnText = `抽取员工座位（剩 ${remainingEmployees.length} 人）`;
+      drawBtnText = `抽取${nextTable.label}员工（剩 ${remainingEmployees.length} 人）`;
       const preview = remainingEmployees.slice(0, 6).join('、');
       remainingHint = `待抽员工：${preview}${remainingEmployees.length > 6 ? ` 等 ${remainingEmployees.length} 人` : ''}`;
     } else {
@@ -183,27 +185,25 @@ Page({
     let targetSeatIdx = 0;
 
     if (isLeaderPhase) {
-      person = pickRandom(this.data.remainingLeaders);
-      displayLabel = person.name;
-      if (person.id === 'zhou') {
-        targetTable = tables[0];
+      targetTable = tables.find((t) => !t.leader);
+      if (targetTable.id === 0) {
+        person = this.data.remainingLeaders.find((l) => l.id === 'zhou') || pickRandom(this.data.remainingLeaders);
       } else {
-        const openOtherTables = tables.filter((t) => t.id !== 0 && !t.leader);
-        targetTable = pickRandom(openOtherTables);
+        person = pickRandom(this.data.remainingLeaders);
       }
+      displayLabel = person.name;
       targetSeatIdx = 0;
     } else {
       person = pickRandom(this.data.remainingEmployees);
       displayLabel = person;
-      const avail = [];
-      tables.forEach((t) => {
-        for (let s = 1; s < t.seats.length; s++) {
-          if (!t.seats[s].name) avail.push({ table: t, seatIdx: s });
+      for (const t of tables) {
+        const idx = t.seats.findIndex((s, i) => i >= 1 && !s.name);
+        if (idx !== -1) {
+          targetTable = t;
+          targetSeatIdx = idx;
+          break;
         }
-      });
-      const chosen = pickRandom(avail);
-      targetTable = chosen.table;
-      targetSeatIdx = chosen.seatIdx;
+      }
     }
 
     const poolNames = isLeaderPhase

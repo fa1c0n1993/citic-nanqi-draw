@@ -1,0 +1,177 @@
+<view class="app">
+  <!-- 顶部标题与状态 -->
+  <view class="header">
+    <view class="brand-tag">CITIC BANK · 南七支行</view>
+    <view class="title">中信银行南七支行抽签</view>
+    <view class="status-bar">
+      <view class="phase-pill {{phase === 'done' ? 'done' : ''}}">
+        <view class="phase-dot"></view>
+        <text>{{phaseText}}</text>
+      </view>
+      <view class="mini-actions">
+        <view class="mini-btn" bindtap="openRoster">名单</view>
+        <view class="mini-btn" bindtap="openSummary">总览</view>
+        <view class="mini-btn" bindtap="handleReset">重置</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 中间三张圆桌 -->
+  <view class="stage">
+    <!-- 顶部一号桌 -->
+    <view class="table-row-top">
+      <view class="table-wrap top">
+        <view class="table-disc {{tables[0].leader ? 'has-leader' : ''}} {{flashTableId === 0 ? 'flash' : ''}}">
+          <view class="table-no">{{tables[0].label}}</view>
+          <view class="table-title">{{tables[0].leader ? tables[0].leader.tableTitle : '待抽领导'}}</view>
+          <view class="table-count">{{tables[0].filledCount}}/{{tables[0].seatCount}} 人</view>
+        </view>
+        <view
+          wx:for="{{tables[0].seats}}"
+          wx:key="index"
+          wx:for-item="seat"
+          wx:for-index="sIdx"
+          id="seat-0-{{sIdx}}"
+          class="seat {{seat.name ? 'filled' : 'empty'}} {{sIdx === 0 ? 'leader-seat' : ''}} {{targetKey === '0-' + sIdx ? 'target-highlight' : ''}} {{landedKey === '0-' + sIdx ? 'just-landed' : ''}}"
+          style="left: {{seat.x}}%; top: {{seat.y}}%;"
+        >
+          <text wx:if="{{seat.name && sIdx === 0}}">★{{seat.name}}</text>
+          <text wx:elif="{{seat.name}}">{{seat.name}}</text>
+          <text wx:elif="{{sIdx === 0}}">主位</text>
+          <text wx:else>{{sIdx}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部二号桌 & 三号桌 -->
+    <view class="table-row-bottom">
+      <view
+        wx:for="{{bottomTables}}"
+        wx:key="id"
+        wx:for-item="table"
+        class="table-wrap bottom"
+      >
+        <view class="table-disc {{table.leader ? 'has-leader' : ''}} {{flashTableId === table.id ? 'flash' : ''}}">
+          <view class="table-no">{{table.label}}</view>
+          <view class="table-title">{{table.leader ? table.leader.tableTitle : '待抽领导'}}</view>
+          <view class="table-count">{{table.filledCount}}/{{table.seatCount}} 人</view>
+        </view>
+        <view
+          wx:for="{{table.seats}}"
+          wx:key="index"
+          wx:for-item="seat"
+          wx:for-index="sIdx"
+          id="seat-{{table.id}}-{{sIdx}}"
+          class="seat {{seat.name ? 'filled' : 'empty'}} {{sIdx === 0 ? 'leader-seat' : ''}} {{targetKey === table.id + '-' + sIdx ? 'target-highlight' : ''}} {{landedKey === table.id + '-' + sIdx ? 'just-landed' : ''}}"
+          style="left: {{seat.x}}%; top: {{seat.y}}%;"
+        >
+          <text wx:if="{{seat.name && sIdx === 0}}">★{{seat.name}}</text>
+          <text wx:elif="{{seat.name}}">{{seat.name}}</text>
+          <text wx:elif="{{sIdx === 0}}">主位</text>
+          <text wx:else>{{sIdx}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部抽签控制区 -->
+  <view class="dock">
+    <view class="reveal-area">
+      <view class="reveal-left">
+        <view class="reveal-label">{{revealLabel}}</view>
+        <view id="reveal-name" class="reveal-name {{isRolling ? 'rolling' : ''}}">{{revealName}}</view>
+      </view>
+      <view class="reveal-dest">{{revealDest}}</view>
+    </view>
+    <view class="btn-row">
+      <button
+        class="draw-btn {{phase === 'done' ? 'done' : ''}}"
+        disabled="{{isAnimating && phase !== 'done'}}"
+        bindtap="handleDraw"
+      >{{drawBtnText}}</button>
+      <button
+        class="auto-btn {{autoMode ? 'active' : ''}}"
+        disabled="{{phase === 'done'}}"
+        bindtap="toggleAuto"
+      >{{autoMode ? '暂停连抽' : '自动连抽'}}</button>
+    </view>
+    <view class="remaining-hint">{{remainingHint}}</view>
+  </view>
+
+  <!-- 飞入动画徽章 -->
+  <view
+    wx:if="{{flying.visible}}"
+    class="fly-badge {{flying.isLeader ? 'leader' : ''}}"
+    style="{{flying.style}}"
+  >
+    <text wx:if="{{flying.isLeader}}">★ </text>{{flying.text}}
+  </view>
+
+  <!-- 落座光环特效 -->
+  <view
+    wx:if="{{ring.visible}}"
+    class="land-ring"
+    style="left: {{ring.x}}px; top: {{ring.y}}px;"
+  ></view>
+
+  <!-- 弹窗：名单 / 总览 -->
+  <view wx:if="{{modalType}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal" catchtap="noop">
+      <view class="modal-head">
+        <view class="modal-title">{{modalType === 'roster' ? '抽签名单（共 26 人）' : '分桌结果总览'}}</view>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view scroll-y class="modal-body">
+        <block wx:if="{{modalType === 'roster'}}">
+          <view class="group-card">
+            <view class="group-card-title">
+              <text>领导（3 人 · 第一阶段）</text>
+              <text>剩 {{remainingLeaders.length}} 人</text>
+            </view>
+            <view class="name-chips">
+              <view
+                wx:for="{{rosterLeaders}}"
+                wx:key="id"
+                class="chip leader {{item.drawn ? 'drawn' : ''}}"
+              >{{item.label}}</view>
+            </view>
+          </view>
+          <view class="group-card">
+            <view class="group-card-title">
+              <text>员工（23 人 · 第二阶段）</text>
+              <text>剩 {{remainingEmployees.length}} 人</text>
+            </view>
+            <view class="name-chips">
+              <view
+                wx:for="{{rosterEmployees}}"
+                wx:key="name"
+                class="chip {{item.drawn ? 'drawn' : ''}}"
+              >{{item.name}}</view>
+            </view>
+          </view>
+        </block>
+
+        <block wx:if="{{modalType === 'summary'}}">
+          <view wx:for="{{tables}}" wx:key="id" class="group-card">
+            <view class="group-card-title">
+              <text>{{item.leader ? item.leader.tableTitle : item.label + '（待定领导）'}}</text>
+              <text>{{item.filledCount}}/{{item.seatCount}} 人</text>
+            </view>
+            <view class="name-chips">
+              <view
+                wx:for="{{item.seats}}"
+                wx:key="index"
+                wx:for-item="s"
+                wx:for-index="si"
+                class="chip {{si === 0 && s.name ? 'leader' : ''}} {{!s.name ? 'pending' : ''}}"
+              >{{si === 0 ? (s.name ? '★ ' + s.name : '主位待抽') : (si + '. ' + (s.name || '待抽'))}}</view>
+            </view>
+          </view>
+        </block>
+      </scroll-view>
+      <view wx:if="{{modalType === 'summary'}}" class="modal-foot">
+        <button class="copy-btn" bindtap="copySummary">复制分桌结果（可发微信群）</button>
+      </view>
+    </view>
+  </view>
+</view>

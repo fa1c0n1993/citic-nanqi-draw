@@ -1,176 +1,494 @@
-<view class="app">
-  <!-- 顶部标题与状态 -->
-  <view class="header">
-    <view class="brand-tag">CITIC BANK · 南七支行</view>
-    <view class="title">中信银行南七支行抽签</view>
-    <view class="status-bar">
-      <view class="phase-pill {{phase === 'done' ? 'done' : ''}}">
-        <view class="phase-dot"></view>
-        <text>{{phaseText}}</text>
+<view class="app {{bigScreenMode ? 'big-screen' : ''}}">
+  <!-- 永久挂载的离屏海报画布 -->
+  <canvas type="2d" id="poster-canvas" class="poster-canvas-hidden"></canvas>
+
+  <!-- ========== 首页：功能选择 ========== -->
+  <view wx:if="{{activeView === 'home'}}" class="view-home">
+    <view class="home-hero">
+      <view class="brand-tag">{{subtitle}}</view>
+      <view class="home-title">中信银行南七支行活动助手</view>
+      <view class="home-sub">请选择今晚要开启的互动环节，两个环节进度自动保存，随时切换不丢失。</view>
+    </view>
+
+    <view class="home-grid">
+      <view class="entry-card" bindtap="enterDraw">
+        <view class="entry-top">
+          <view class="entry-icon">🏮</view>
+          <view class="entry-badge {{drawProgressDone ? 'done' : ''}}">{{drawProgressText}}</view>
+        </view>
+        <view class="entry-title">圆桌分桌抽签</view>
+        <view class="entry-desc">三桌圆桌顺序/随机抽签、飞入动画、点击换座、撤销重抽、规则约束与分桌海报导出。</view>
+        <view class="entry-cta">进入抽签 →</view>
       </view>
-      <view class="mini-actions">
+
+      <view class="entry-card" bindtap="enterQuiz">
+        <view class="entry-top">
+          <view class="entry-icon">🎁</view>
+          <view class="entry-badge {{quizProgressDone ? 'done' : ''}}">{{quizProgressText}}</view>
+        </view>
+        <view class="entry-title">有奖问答互动</view>
+        <view class="entry-desc">精选 10 道题目（8 道活跃气氛 + 2 道银行业务），点击盲盒选题作答，揭晓后自动转为「已公开」。</view>
+        <view class="entry-cta">进入问答 →</view>
+      </view>
+    </view>
+
+    <view class="home-utils">
+      <view class="mini-btn" bindtap="toggleSound">{{soundEnabled ? '🔊 音效开' : '🔇 音效关'}}</view>
+      <view class="mini-btn {{bigScreenMode ? 'active' : ''}}" bindtap="toggleBigScreen">{{bigScreenMode ? '退出大屏' : '大屏模式'}}</view>
+      <view class="mini-btn" bindtap="openSettings">抽签设置</view>
+    </view>
+  </view>
+
+  <!-- ========== 分桌抽签页 ========== -->
+  <view wx:elif="{{activeView === 'draw'}}" class="view-inner">
+    <view class="header">
+      <view class="brand-tag">{{subtitle}}</view>
+      <view class="title">{{title}}</view>
+      <view class="status-bar">
+        <view class="mini-btn" bindtap="backToHome">← 首页</view>
+        <view class="phase-pill {{phase === 'done' ? 'done' : ''}}">
+          <view class="phase-dot"></view>
+          <text>{{phaseText}}</text>
+        </view>
+        <view class="mini-btn" bindtap="toggleSound">{{soundEnabled ? '🔊' : '🔇'}}</view>
+        <view class="mini-btn {{bigScreenMode ? 'active' : ''}}" bindtap="toggleBigScreen">{{bigScreenMode ? '退出大屏' : '大屏'}}</view>
+      </view>
+      <view class="status-bar">
+        <view class="mini-btn {{canUndo ? '' : 'disabled'}}" bindtap="handleUndo">撤销</view>
         <view class="mini-btn" bindtap="openRoster">名单</view>
         <view class="mini-btn" bindtap="openSummary">总览</view>
+        <view class="mini-btn" bindtap="openSettings">设置</view>
         <view class="mini-btn" bindtap="handleReset">重置</view>
       </view>
+      <view wx:if="{{selectedSeatKey}}" class="swap-banner">
+        <text>换座模式：已选「{{selectedSeatName}}」，点目标座位互换</text>
+        <view class="swap-cancel" bindtap="cancelSwap">取消</view>
+      </view>
     </view>
-  </view>
 
-  <!-- 中间三张圆桌 -->
-  <view class="stage">
-    <!-- 顶部一号桌 -->
-    <view class="table-row-top">
-      <view class="table-wrap top">
-        <view class="table-disc {{tables[0].leader ? 'has-leader' : ''}} {{flashTableId === 0 ? 'flash' : ''}}">
-          <view class="table-no">{{tables[0].label}}</view>
-          <view class="table-title">{{tables[0].leader ? tables[0].leader.tableTitle : '待抽领导'}}</view>
-          <view class="table-count">{{tables[0].filledCount}}/{{tables[0].seatCount}} 人</view>
-        </view>
+    <view class="stage">
+      <view wx:for="{{tableRows}}" wx:key="index" wx:for-item="row" class="table-row">
         <view
-          wx:for="{{tables[0].seats}}"
-          wx:key="index"
-          wx:for-item="seat"
-          wx:for-index="sIdx"
-          id="seat-0-{{sIdx}}"
-          class="seat {{seat.name ? 'filled' : 'empty'}} {{sIdx === 0 ? 'leader-seat' : ''}} {{targetKey === '0-' + sIdx ? 'target-highlight' : ''}} {{landedKey === '0-' + sIdx ? 'just-landed' : ''}}"
-          style="left: {{seat.x}}%; top: {{seat.y}}%;"
+          wx:for="{{row}}"
+          wx:key="id"
+          wx:for-item="table"
+          class="table-wrap {{tableSizeClass}} {{table.dense ? 'dense' : ''}}"
         >
-          <text wx:if="{{seat.name && sIdx === 0}}">★{{seat.name}}</text>
-          <text wx:elif="{{seat.name}}">{{seat.name}}</text>
-          <text wx:elif="{{sIdx === 0}}">主位</text>
-          <text wx:else>{{sIdx}}</text>
+          <view class="table-disc {{table.leader ? 'has-leader' : ''}} {{activeTableId === table.id ? 'active-target' : ''}} {{flashTableId === table.id ? 'flash' : ''}}">
+            <view class="table-no">{{table.label}}</view>
+            <view class="table-title">{{table.discTitle}}</view>
+            <view class="table-count">{{table.filledCount}}/{{table.seatCount}} 人</view>
+          </view>
+          <view
+            wx:for="{{table.seats}}"
+            wx:key="key"
+            wx:for-item="seat"
+            wx:for-index="sIdx"
+            id="seat-{{table.id}}-{{sIdx}}"
+            data-table-id="{{table.id}}"
+            data-seat-idx="{{sIdx}}"
+            bindtap="handleSeatTap"
+            class="seat {{seat.name ? 'filled' : 'empty'}} {{seat.isLeaderSeat ? 'leader-seat' : ''}} {{targetKey === seat.key ? 'target-highlight' : ''}} {{landedKey === seat.key ? 'just-landed' : ''}} {{selectedSeatKey === seat.key ? 'swap-selected' : ''}}"
+            style="left: {{seat.x}}%; top: {{seat.y}}%;"
+          >
+            <text>{{seat.displayText}}</text>
+          </view>
         </view>
       </view>
     </view>
 
-    <!-- 底部二号桌 & 三号桌 -->
-    <view class="table-row-bottom">
-      <view
-        wx:for="{{bottomTables}}"
-        wx:key="id"
-        wx:for-item="table"
-        class="table-wrap bottom"
-      >
-        <view class="table-disc {{table.leader ? 'has-leader' : ''}} {{flashTableId === table.id ? 'flash' : ''}}">
-          <view class="table-no">{{table.label}}</view>
-          <view class="table-title">{{table.leader ? table.leader.tableTitle : '待抽领导'}}</view>
-          <view class="table-count">{{table.filledCount}}/{{table.seatCount}} 人</view>
+    <view class="dock">
+      <view class="reveal-area">
+        <view class="reveal-left">
+          <view class="reveal-label">{{revealLabel}}</view>
+          <view id="reveal-name" class="reveal-name {{isRolling ? 'rolling' : ''}}">{{revealName}}</view>
         </view>
+        <view class="reveal-dest">{{revealDest}}</view>
+      </view>
+      <view class="btn-row">
+        <button
+          class="draw-btn {{phase === 'done' ? 'done' : ''}}"
+          disabled="{{isAnimating && phase !== 'done'}}"
+          bindtap="handleDraw"
+        >{{drawBtnText}}</button>
+        <button
+          class="auto-btn {{autoMode ? 'active' : ''}}"
+          disabled="{{phase === 'done'}}"
+          bindtap="toggleAuto"
+        >{{autoMode ? '暂停连抽' : '自动连抽'}}</button>
+      </view>
+      <view class="remaining-hint">{{remainingHint}}</view>
+    </view>
+  </view>
+
+  <!-- ========== 有奖问答页 ========== -->
+  <view wx:elif="{{activeView === 'quiz'}}" class="view-inner">
+    <view class="header">
+      <view class="brand-tag">CITIC BANK · 有奖互动</view>
+      <view class="title">有奖问答互动</view>
+      <view class="status-bar">
+        <view class="mini-btn" bindtap="backToHome">← 首页</view>
+        <view class="phase-pill {{quizRemainingCount === 0 ? 'done' : ''}}">
+          <view class="phase-dot"></view>
+          <text>{{quizHeaderSummary}}</text>
+        </view>
+      </view>
+      <view class="status-bar">
+        <view class="mini-btn" bindtap="toggleSound">{{soundEnabled ? '🔊' : '🔇'}}</view>
+        <view class="mini-btn {{bigScreenMode ? 'active' : ''}}" bindtap="toggleBigScreen">{{bigScreenMode ? '退出大屏' : '大屏'}}</view>
+        <view class="mini-btn" bindtap="openQuizEditor">编辑题库</view>
+        <view class="mini-btn" bindtap="resetQuizBoard">重置题板</view>
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="quiz-board-scroll">
+      <view class="quiz-board">
         <view
-          wx:for="{{table.seats}}"
-          wx:key="index"
-          wx:for-item="seat"
-          wx:for-index="sIdx"
-          id="seat-{{table.id}}-{{sIdx}}"
-          class="seat {{seat.name ? 'filled' : 'empty'}} {{sIdx === 0 ? 'leader-seat' : ''}} {{targetKey === table.id + '-' + sIdx ? 'target-highlight' : ''}} {{landedKey === table.id + '-' + sIdx ? 'just-landed' : ''}}"
-          style="left: {{seat.x}}%; top: {{seat.y}}%;"
+          wx:for="{{quizCards}}"
+          wx:key="id"
+          data-qid="{{item.id}}"
+          bindtap="openQuizCard"
+          class="quiz-card {{item.isRevealed ? 'public' : ''}} {{rollingQuizId === item.id ? 'rolling' : ''}}"
         >
-          <text wx:if="{{seat.name && sIdx === 0}}">★{{seat.name}}</text>
-          <text wx:elif="{{seat.name}}">{{seat.name}}</text>
-          <text wx:elif="{{sIdx === 0}}">主位</text>
-          <text wx:else>{{sIdx}}</text>
+          <block wx:if="{{!item.isRevealed}}">
+            <view class="quiz-card-num">{{item.numStr}}</view>
+            <view class="quiz-card-label">第 {{item.id}} 题</view>
+            <view class="quiz-card-tip">点击开启作答</view>
+          </block>
+          <block wx:else>
+            <view class="quiz-card-head">
+              <view class="quiz-cat-pill {{item.category === 'banking' ? 'banking' : 'fun'}}">{{item.categoryLabel}}</view>
+              <view class="quiz-public-pill">已公开</view>
+            </view>
+            <view class="quiz-card-q">{{item.id}}. {{item.shortQuestion}}</view>
+            <view class="quiz-card-ans">答：{{item.shortAnswer}}</view>
+          </block>
         </view>
       </view>
-    </view>
-  </view>
+    </scroll-view>
 
-  <!-- 底部抽签控制区 -->
-  <view class="dock">
-    <view class="reveal-area">
-      <view class="reveal-left">
-        <view class="reveal-label">{{revealLabel}}</view>
-        <view id="reveal-name" class="reveal-name {{isRolling ? 'rolling' : ''}}">{{revealName}}</view>
+    <view class="dock">
+      <view class="btn-row">
+        <button
+          class="draw-btn {{quizRemainingCount === 0 ? 'done' : ''}}"
+          bindtap="pickRandomQuiz"
+        >{{quizRemainingCount === 0 ? '全部已公开 · 点击重置题板' : '随机抽一题（剩 ' + quizRemainingCount + ' 题）'}}</button>
       </view>
-      <view class="reveal-dest">{{revealDest}}</view>
+      <view class="remaining-hint">点击题号卡作答，揭晓答案后自动保持「已公开」状态</view>
     </view>
-    <view class="btn-row">
-      <button
-        class="draw-btn {{phase === 'done' ? 'done' : ''}}"
-        disabled="{{isAnimating && phase !== 'done'}}"
-        bindtap="handleDraw"
-      >{{drawBtnText}}</button>
-      <button
-        class="auto-btn {{autoMode ? 'active' : ''}}"
-        disabled="{{phase === 'done'}}"
-        bindtap="toggleAuto"
-      >{{autoMode ? '暂停连抽' : '自动连抽'}}</button>
-    </view>
-    <view class="remaining-hint">{{remainingHint}}</view>
   </view>
 
-  <!-- 飞入动画徽章 -->
-  <view
-    wx:if="{{flying.visible}}"
-    class="fly-badge {{flying.isLeader ? 'leader' : ''}}"
-    style="{{flying.style}}"
-  >
+  <!-- 飞入动画徽章 & 光环 -->
+  <view wx:if="{{flying.visible}}" class="fly-badge {{flying.isLeader ? 'leader' : ''}}" style="{{flying.style}}">
     <text wx:if="{{flying.isLeader}}">★ </text>{{flying.text}}
   </view>
+  <view wx:if="{{ring.visible}}" class="land-ring" style="left: {{ring.x}}px; top: {{ring.y}}px;"></view>
 
-  <!-- 落座光环特效 -->
-  <view
-    wx:if="{{ring.visible}}"
-    class="land-ring"
-    style="left: {{ring.x}}px; top: {{ring.y}}px;"
-  ></view>
-
-  <!-- 弹窗：名单 / 总览 -->
-  <view wx:if="{{modalType}}" class="modal-mask" bindtap="closeModal">
+  <!-- ========== 弹窗：名单 ========== -->
+  <view wx:if="{{modalType === 'roster'}}" class="modal-mask" bindtap="closeModal">
     <view class="modal" catchtap="noop">
       <view class="modal-head">
-        <view class="modal-title">{{modalType === 'roster' ? '抽签名单（共 26 人）' : '分桌结果总览'}}</view>
+        <view class="modal-title">抽签名单（共 {{totalPeople}} 人）</view>
         <view class="modal-close" bindtap="closeModal">×</view>
       </view>
       <scroll-view scroll-y class="modal-body">
-        <block wx:if="{{modalType === 'roster'}}">
-          <view class="group-card">
-            <view class="group-card-title">
-              <text>领导（3 人 · 第一阶段）</text>
-              <text>剩 {{remainingLeaders.length}} 人</text>
-            </view>
-            <view class="name-chips">
-              <view
-                wx:for="{{rosterLeaders}}"
-                wx:key="id"
-                class="chip leader {{item.drawn ? 'drawn' : ''}}"
-              >{{item.label}}</view>
+        <view wx:if="{{hasLeaders}}" class="group-card">
+          <view class="group-card-title">
+            <text>领导</text>
+            <text>剩 {{remainingLeadersCount}} 人</text>
+          </view>
+          <view class="name-chips">
+            <view wx:for="{{rosterLeaders}}" wx:key="id" class="chip leader {{item.drawn ? 'drawn' : ''}}">
+              <text>{{item.label}}</text>
+              <text wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tg" class="chip-tag">{{tg}}</text>
             </view>
           </view>
-          <view class="group-card">
-            <view class="group-card-title">
-              <text>员工（23 人 · 第二阶段）</text>
-              <text>剩 {{remainingEmployees.length}} 人</text>
+        </view>
+        <view class="group-card">
+          <view class="group-card-title">
+            <text>员工</text>
+            <text>剩 {{remainingEmployeesCount}} 人</text>
+          </view>
+          <view class="name-chips">
+            <view wx:for="{{rosterEmployees}}" wx:key="name" class="chip {{item.drawn ? 'drawn' : ''}}">
+              <text>{{item.name}}</text>
+              <text wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tg" class="chip-tag">{{tg}}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- ========== 弹窗：总览 ========== -->
+  <view wx:if="{{modalType === 'summary'}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal" catchtap="noop">
+      <view class="modal-head">
+        <view class="modal-title">分桌结果总览</view>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view scroll-y class="modal-body">
+        <view wx:for="{{summaryCards}}" wx:key="id" class="group-card">
+          <view class="group-card-title">
+            <text>{{item.title}}</text>
+            <text>{{item.countText}}</text>
+          </view>
+          <view class="name-chips">
+            <view wx:for="{{item.chips}}" wx:key="index" wx:for-item="c" class="chip {{c.isLeader ? 'leader' : ''}} {{c.pending ? 'pending' : ''}}">{{c.text}}</view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="modal-foot">
+        <button class="btn-secondary-sm" bindtap="copySummary">复制文字</button>
+        <button class="btn-primary-sm" bindtap="exportPoster">生成海报</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 弹窗：海报预览 ========== -->
+  <view wx:if="{{modalType === 'poster'}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal" catchtap="noop">
+      <view class="modal-head">
+        <view class="modal-title">分桌结果海报</view>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view scroll-y class="modal-body">
+        <view class="poster-preview-wrap">
+          <image class="poster-img" src="{{posterPath}}" mode="widthFix" show-menu-by-longpress="{{true}}" />
+          <view class="poster-tip">长按海报可发送给微信群，或点击下方保存到相册</view>
+        </view>
+      </scroll-view>
+      <view class="modal-foot">
+        <button class="btn-secondary-sm" bindtap="openSummary">返回总览</button>
+        <button class="btn-primary-sm" bindtap="savePosterToAlbum">保存到相册</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 弹窗：问答题目详情 ========== -->
+  <view wx:if="{{modalType === 'quiz' && currentQuiz}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal" catchtap="noop">
+      <view class="modal-head">
+        <view class="modal-title">第 {{currentQuiz.id}} 题 · {{currentQuiz.tag}}</view>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view scroll-y class="modal-body">
+        <view class="quiz-meta-row">
+          <view class="quiz-cat-pill {{currentQuiz.category === 'banking' ? 'banking' : 'fun'}}">{{currentQuiz.categoryLabel}}</view>
+          <view class="quiz-status-badge {{currentQuiz.isRevealed ? 'public' : 'pending'}}">{{currentQuiz.isRevealed ? '已公开' : '作答中（未公开）'}}</view>
+        </view>
+        <view class="quiz-question-box">{{currentQuiz.question}}</view>
+        <view wx:if="{{currentQuiz.hasOptions}}" class="quiz-options">
+          <view
+            wx:for="{{currentQuiz.options}}"
+            wx:key="index"
+            data-opt-idx="{{index}}"
+            bindtap="selectQuizOption"
+            class="quiz-opt {{currentQuizOptIdx === index ? 'selected' : ''}}"
+          >{{item}}</view>
+        </view>
+        <view wx:else class="quiz-live-cue">🎤 现场互动挑战题 · 完成挑战并获得全场掌声后揭晓！</view>
+        <view wx:if="{{currentQuiz.isRevealed}}" class="quiz-answer-box">
+          <view class="quiz-answer-label">参考答案 · 本题已公开</view>
+          <view class="quiz-answer-text">{{currentQuiz.answer}}</view>
+          <view wx:if="{{currentQuiz.explanation}}" class="quiz-answer-exp">{{currentQuiz.explanation}}</view>
+        </view>
+      </scroll-view>
+      <view class="modal-foot">
+        <block wx:if="{{!currentQuiz.isRevealed}}">
+          <button class="btn-secondary-sm" bindtap="closeModal">暂不揭晓</button>
+          <button class="btn-primary-sm" bindtap="revealCurrentQuiz">揭晓答案并公开</button>
+        </block>
+        <block wx:else>
+          <button class="btn-secondary-sm" bindtap="hideCurrentQuiz">重新隐藏</button>
+          <button class="btn-primary-sm" bindtap="closeModal">返回题板</button>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 弹窗：编辑题库 ========== -->
+  <view wx:if="{{modalType === 'quizEdit'}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal" catchtap="noop">
+      <view class="modal-head">
+        <view class="modal-title">编辑有奖问答题库（10 题）</view>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view scroll-y class="modal-body">
+        <view class="field">
+          <view class="field-label">选择要编辑的题目</view>
+          <picker mode="selector" range="{{editQuizPickerLabels}}" value="{{editQuizIdx}}" bindchange="onEditQuizPickerChange">
+            <view class="picker-box">{{editQuizPickerLabels[editQuizIdx]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">题型分类</view>
+          <view class="mode-pills">
+            <view class="mode-pill {{editQuizDraft.category === 'fun' ? 'active' : ''}}" data-cat="fun" bindtap="onEditQuizCatChange">活跃气氛题</view>
+            <view class="mode-pill {{editQuizDraft.category === 'banking' ? 'active' : ''}}" data-cat="banking" bindtap="onEditQuizCatChange">银行业务题</view>
+          </view>
+        </view>
+        <view class="field">
+          <view class="field-label">题签标签</view>
+          <input class="field-input" value="{{editQuizDraft.tag}}" data-field="tag" bindinput="onEditQuizFieldInput" />
+        </view>
+        <view class="field">
+          <view class="field-label">题干内容</view>
+          <textarea class="field-textarea" value="{{editQuizDraft.question}}" data-field="question" bindinput="onEditQuizFieldInput" maxlength="500" />
+        </view>
+        <view class="field">
+          <view class="field-label">选项（每行一个，留空为现场互动题）</view>
+          <textarea class="field-textarea" value="{{editQuizDraft.optionsText}}" data-field="optionsText" bindinput="onEditQuizFieldInput" maxlength="600" />
+        </view>
+        <view class="field">
+          <view class="field-label">参考答案</view>
+          <input class="field-input" value="{{editQuizDraft.answer}}" data-field="answer" bindinput="onEditQuizFieldInput" />
+        </view>
+        <view class="field">
+          <view class="field-label">主持人解析 / 暖场话术</view>
+          <textarea class="field-textarea" value="{{editQuizDraft.explanation}}" data-field="explanation" bindinput="onEditQuizFieldInput" maxlength="500" />
+        </view>
+      </scroll-view>
+      <view class="modal-foot">
+        <button class="btn-secondary-sm" bindtap="restoreDefaultQuiz">恢复默认10题</button>
+        <button class="btn-primary-sm" bindtap="saveQuizEdit">保存本题</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 弹窗：抽签设置（三标签） ========== -->
+  <view wx:if="{{modalType === 'settings' && settingsDraft}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal" catchtap="noop">
+      <view class="modal-head">
+        <view class="modal-title">抽签与活动设置</view>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view scroll-y class="modal-body">
+        <view class="tabs">
+          <view class="tab-btn {{settingsTab === 'roster' ? 'active' : ''}}" data-tab="roster" bindtap="switchSettingsTab">名单与桌数</view>
+          <view class="tab-btn {{settingsTab === 'rules' ? 'active' : ''}}" data-tab="rules" bindtap="switchSettingsTab">规则约束</view>
+          <view class="tab-btn {{settingsTab === 'prefs' ? 'active' : ''}}" data-tab="prefs" bindtap="switchSettingsTab">偏好</view>
+        </view>
+
+        <view wx:if="{{settingsError}}" class="error-banner">{{settingsError}}</view>
+
+        <!-- Tab 1: 名单与桌数 -->
+        <block wx:if="{{settingsTab === 'roster'}}">
+          <view class="field">
+            <view class="field-label">活动标题</view>
+            <input class="field-input" value="{{settingsDraft.title}}" bindinput="onSettingsTitleInput" />
+          </view>
+          <view class="field">
+            <view class="field-label">抽签模式</view>
+            <view class="mode-pills">
+              <view class="mode-pill {{settingsDraft.drawMode === 'sequential' ? 'active' : ''}}" data-mode="sequential" bindtap="onSettingsModeTap">按桌顺序</view>
+              <view class="mode-pill {{settingsDraft.drawMode === 'random' ? 'active' : ''}}" data-mode="random" bindtap="onSettingsModeTap">随机空位</view>
+            </view>
+          </view>
+          <view class="field">
+            <view class="field-label-row">
+              <text>圆桌配置（1-6桌，每桌2-12席）</text>
+              <text class="{{draftTotalSeats >= draftTotalPeople ? 'ok-text' : 'err-text'}}">席位 {{draftTotalSeats}}/{{draftTotalPeople}}</text>
+            </view>
+            <view wx:for="{{settingsDraft.tables}}" wx:key="id" class="table-edit-row">
+              <input class="field-input flex1" value="{{item.label}}" data-idx="{{index}}" bindinput="onTableLabelInput" />
+              <input class="field-input seat-num-input" type="number" value="{{item.seatCount}}" data-idx="{{index}}" bindinput="onTableSeatInput" />
+              <view class="mini-btn" data-idx="{{index}}" bindtap="removeSettingsTable">删</view>
+            </view>
+            <view wx:if="{{settingsDraft.tables.length < 6}}" class="mini-btn add-table-btn" bindtap="addSettingsTable">＋ 新增一桌</view>
+          </view>
+          <view class="field">
+            <view class="field-label-row">
+              <text>领导名单（可留空，支持「称呼（全名）」）</text>
+              <text>{{draftLeadersCount}} 人</text>
+            </view>
+            <textarea class="field-textarea" value="{{draftLeadersText}}" bindinput="onLeadersTextInput" maxlength="1000" />
+          </view>
+          <view class="field">
+            <view class="field-label-row">
+              <text>员工名单（每行或逗号分隔）</text>
+              <text>{{draftEmployeesCount}} 人</text>
+            </view>
+            <textarea class="field-textarea" value="{{draftEmployeesText}}" bindinput="onEmployeesTextInput" maxlength="2000" />
+          </view>
+        </block>
+
+        <!-- Tab 2: 规则约束 -->
+        <block wx:if="{{settingsTab === 'rules'}}">
+          <view class="field">
+            <view class="field-label">固定指定桌次</view>
+            <view class="rule-builder-row">
+              <picker mode="selector" range="{{allPeopleNames}}" value="{{pinPersonIdx}}" data-key="pinPersonIdx" bindchange="onRulePickerChange" class="flex1">
+                <view class="picker-box">{{allPeopleNames[pinPersonIdx] || '选择人员'}}</view>
+              </picker>
+              <picker mode="selector" range="{{tableLabels}}" value="{{pinTableIdx}}" data-key="pinTableIdx" bindchange="onRulePickerChange" class="flex1">
+                <view class="picker-box">{{tableLabels[pinTableIdx] || '选择桌号'}}</view>
+              </picker>
+              <view class="mini-btn" bindtap="addPinRule">添加</view>
             </view>
             <view class="name-chips">
-              <view
-                wx:for="{{rosterEmployees}}"
-                wx:key="name"
-                class="chip {{item.drawn ? 'drawn' : ''}}"
-              >{{item.name}}</view>
+              <view wx:for="{{draftPinLabels}}" wx:key="index" class="chip">
+                <text>{{item}}</text>
+                <text class="chip-del" data-idx="{{index}}" bindtap="removePinRule">×</text>
+              </view>
+            </view>
+          </view>
+
+          <view class="field">
+            <view class="field-label">同桌绑定</view>
+            <view class="rule-builder-row">
+              <picker mode="selector" range="{{allPeopleNames}}" value="{{sameAIdx}}" data-key="sameAIdx" bindchange="onRulePickerChange" class="flex1">
+                <view class="picker-box">{{allPeopleNames[sameAIdx] || '人员A'}}</view>
+              </picker>
+              <picker mode="selector" range="{{allPeopleNames}}" value="{{sameBIdx}}" data-key="sameBIdx" bindchange="onRulePickerChange" class="flex1">
+                <view class="picker-box">{{allPeopleNames[sameBIdx] || '人员B'}}</view>
+              </picker>
+              <view class="mini-btn" bindtap="addSameRule">添加</view>
+            </view>
+            <view class="name-chips">
+              <view wx:for="{{draftSameLabels}}" wx:key="index" class="chip">
+                <text>{{item}}</text>
+                <text class="chip-del" data-idx="{{index}}" bindtap="removeSameRule">×</text>
+              </view>
+            </view>
+          </view>
+
+          <view class="field">
+            <view class="field-label">避免同桌</view>
+            <view class="rule-builder-row">
+              <picker mode="selector" range="{{allPeopleNames}}" value="{{avoidAIdx}}" data-key="avoidAIdx" bindchange="onRulePickerChange" class="flex1">
+                <view class="picker-box">{{allPeopleNames[avoidAIdx] || '人员A'}}</view>
+              </picker>
+              <picker mode="selector" range="{{allPeopleNames}}" value="{{avoidBIdx}}" data-key="avoidBIdx" bindchange="onRulePickerChange" class="flex1">
+                <view class="picker-box">{{allPeopleNames[avoidBIdx] || '人员B'}}</view>
+              </picker>
+              <view class="mini-btn" bindtap="addAvoidRule">添加</view>
+            </view>
+            <view class="name-chips">
+              <view wx:for="{{draftAvoidLabels}}" wx:key="index" class="chip">
+                <text>{{item}}</text>
+                <text class="chip-del" data-idx="{{index}}" bindtap="removeAvoidRule">×</text>
+              </view>
             </view>
           </view>
         </block>
 
-        <block wx:if="{{modalType === 'summary'}}">
-          <view wx:for="{{tables}}" wx:key="id" class="group-card">
-            <view class="group-card-title">
-              <text>{{item.leader ? item.leader.tableTitle : item.label + '（待定领导）'}}</text>
-              <text>{{item.filledCount}}/{{item.seatCount}} 人</text>
-            </view>
-            <view class="name-chips">
-              <view
-                wx:for="{{item.seats}}"
-                wx:key="index"
-                wx:for-item="s"
-                wx:for-index="si"
-                class="chip {{si === 0 && s.name ? 'leader' : ''}} {{!s.name ? 'pending' : ''}}"
-              >{{si === 0 ? (s.name ? '★ ' + s.name : '主位待抽') : (si + '. ' + (s.name || '待抽'))}}</view>
-            </view>
+        <!-- Tab 3: 偏好 -->
+        <block wx:if="{{settingsTab === 'prefs'}}">
+          <view class="toggle-row">
+            <text>抽签与揭晓音效</text>
+            <switch checked="{{settingsDraft.soundEnabled}}" color="#E3A739" bindchange="onPrefSoundChange" />
           </view>
+          <view class="toggle-row">
+            <text>震动反馈</text>
+            <switch checked="{{settingsDraft.vibrateEnabled}}" color="#E3A739" bindchange="onPrefVibrateChange" />
+          </view>
+          <button class="btn-secondary-sm full-btn" bindtap="restoreDefaultConfig">恢复默认配置（中信银行南七支行 26 人）</button>
         </block>
       </scroll-view>
-      <view wx:if="{{modalType === 'summary'}}" class="modal-foot">
-        <button class="copy-btn" bindtap="copySummary">复制分桌结果（可发微信群）</button>
+      <view class="modal-foot">
+        <button class="btn-secondary-sm" bindtap="closeModal">取消</button>
+        <button class="btn-primary-sm" bindtap="saveSettings">保存设置</button>
       </view>
     </view>
   </view>

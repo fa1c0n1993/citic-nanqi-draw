@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="中信银行南七支行抽签小程序：三桌圆桌随机抽签，先抽领导座位，再抽员工座位，名字飞入对应坐席！" />
-  <meta property="og:title" content="中信银行南七支行抽签" />
-  <meta property="og:description" content="周纲行长桌 · 祖行长桌 · 许行长桌，点击抽签，名字飞入对应座位！" />
+  <meta name="description" content="中信银行南七支行活动助手：支持圆桌分桌抽签（顺序/随机、换座、规则约束、海报导出）与有奖问答互动（10道精选题目，8道活跃气氛+2道银行业务）。" />
+  <meta property="og:title" content="中信银行南七支行 · 抽签与有奖问答" />
+  <meta property="og:description" content="圆桌分桌抽签 · 有奖问答互动，一站式宴会互动大屏与手机端工具！" />
   <meta name="theme-color" content="#7E0A12" />
-  <title>中信银行南七支行抽签</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237E0A12'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23F2CB74' stroke-width='4'/%3E%3Ctext x='32' y='40' font-size='26' font-weight='bold' text-anchor='middle' fill='%23FFF2C6'%3E%E7%AD%BE%3C/text%3E%3C/svg%3E" />
+  <title>中信银行南七支行抽签 · 有奖问答</title>
   <style>
     :root {
       --bg-dark: #4B0509;
@@ -21,14 +22,13 @@
       --table-red-1: #9F131D;
       --table-red-2: #6B080F;
       --shadow-deep: rgba(34, 2, 4, 0.55);
-      --table-size: min(46vw, 232px);
+      --table-size: min(46vw, 226px);
       --disc-size: calc(var(--table-size) * 0.48);
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
 
     html, body {
@@ -45,7 +45,6 @@
       overflow-x: hidden;
     }
 
-    /* Subtle festive corner watermark pattern */
     body::before {
       content: "";
       position: fixed;
@@ -59,21 +58,38 @@
       z-index: 0;
     }
 
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
     .app {
       position: relative;
       z-index: 1;
-      max-width: 520px;
+      max-width: 560px;
       min-height: 100dvh;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       padding: calc(env(safe-area-inset-top, 0px) + 10px) 8px calc(env(safe-area-inset-bottom, 0px) + 12px);
+      user-select: none;
+      transition: max-width 0.25s ease, padding 0.25s ease;
     }
 
-    /* Header */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Shared Brand Header */
     .header {
       text-align: center;
-      padding: 4px 6px 6px;
+      padding: 2px 4px 6px;
       flex-shrink: 0;
     }
 
@@ -102,17 +118,16 @@
 
     .title {
       margin: 0;
-      font-size: clamp(20px, 5.4vw, 25px);
+      font-size: clamp(20px, 5.2vw, 25px);
       font-weight: 800;
       letter-spacing: 1.5px;
       background: linear-gradient(180deg, #FFF7DA 0%, #F2CB74 55%, #D3962E 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
     }
 
-    .status-bar {
+    .toolbar-row {
       margin-top: 6px;
       display: flex;
       align-items: center;
@@ -125,12 +140,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 11px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       color: var(--gold-1);
-      background: rgba(58, 4, 8, 0.56);
+      background: rgba(58, 4, 8, 0.62);
       border: 1px solid rgba(242, 203, 116, 0.48);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
     }
@@ -142,6 +157,7 @@
       background: var(--gold-2);
       box-shadow: 0 0 8px var(--gold-2);
       animation: pulseDot 1.6s infinite ease-in-out;
+      flex-shrink: 0;
     }
 
     .phase-pill.done .phase-dot {
@@ -155,48 +171,235 @@
       50% { transform: scale(1.45); opacity: 0.55; }
     }
 
-    .mini-actions {
-      display: inline-flex;
-      gap: 5px;
-    }
-
     .mini-btn {
       appearance: none;
-      border: 1px solid rgba(242, 203, 116, 0.38);
-      background: rgba(255, 240, 200, 0.09);
+      border: 1px solid rgba(242, 203, 116, 0.4);
+      background: rgba(255, 240, 200, 0.1);
       color: var(--gold-1);
       font-size: 11px;
+      font-weight: 600;
       padding: 3px 9px;
       border-radius: 999px;
       cursor: pointer;
-      transition: background 0.2s, transform 0.12s;
+      white-space: nowrap;
+      transition: background 0.18s, transform 0.12s, border-color 0.18s;
     }
 
-    .mini-btn:active {
-      transform: scale(0.94);
+    .mini-btn:hover:not(:disabled) {
       background: rgba(242, 203, 116, 0.22);
+      border-color: rgba(255, 242, 198, 0.72);
     }
 
-    /* Tables Stage */
+    .mini-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .mini-btn.active {
+      background: rgba(244, 196, 94, 0.28);
+      border-color: #FFF2C6;
+      color: #FFFDF0;
+    }
+
+    /* ================= HOME VIEW ================= */
+    .home-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 6px 16px;
+      gap: 20px;
+    }
+
+    .home-hero {
+      text-align: center;
+      padding: 8px 6px;
+    }
+
+    .home-title {
+      margin: 6px 0 8px;
+      font-size: clamp(22px, 5.8vw, 38px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #FFF9E2 0%, #F4CE76 52%, #D19125 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .home-sub {
+      margin: 0 auto;
+      max-width: 440px;
+      font-size: 13px;
+      color: rgba(255, 238, 200, 0.85);
+      line-height: 1.55;
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .home-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .app.home-active {
+        max-width: 780px;
+      }
+    }
+
+    .entry-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 10px;
+      padding: 20px 18px 18px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(242, 203, 116, 0.56);
+      background:
+        radial-gradient(circle at 85% 15%, rgba(255, 224, 130, 0.16), transparent 55%),
+        linear-gradient(160deg, rgba(145, 16, 26, 0.92) 0%, rgba(72, 6, 11, 0.95) 100%);
+      box-shadow: 0 12px 28px rgba(24, 2, 4, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.22);
+      color: var(--cream);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .entry-card:hover {
+      transform: translateY(-3px);
+      border-color: #FFF2C6;
+      box-shadow: 0 16px 36px rgba(24, 2, 4, 0.58), 0 0 24px rgba(242, 203, 116, 0.24);
+    }
+
+    .entry-card:active {
+      transform: scale(0.98);
+    }
+
+    .entry-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .entry-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      background: linear-gradient(180deg, #FFF0B8 0%, #E7A934 100%);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    }
+
+    .entry-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-1);
+      background: rgba(42, 3, 6, 0.7);
+      border: 1px solid rgba(242, 203, 116, 0.45);
+    }
+
+    .entry-badge.done {
+      color: #D7FFE6;
+      border-color: rgba(109, 242, 160, 0.7);
+      background: rgba(18, 92, 54, 0.65);
+    }
+
+    .entry-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--gold-1);
+      letter-spacing: 1px;
+    }
+
+    .entry-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(255, 240, 212, 0.84);
+    }
+
+    .entry-cta {
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .home-utils {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= DRAW VIEW ================= */
+    .swap-banner {
+      display: none;
+      margin: 4px auto 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #062C2D;
+      background: linear-gradient(90deg, #D2FFF8, #7CECE0);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swap-banner.show {
+      display: inline-flex;
+    }
+
+    .swap-cancel {
+      border: none;
+      background: rgba(6, 44, 45, 0.16);
+      color: #062C2D;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .stage {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: 6px;
-      padding: 4px 0 6px;
+      padding: 6px 0 8px;
+      min-height: 0;
     }
 
-    .table-row-top {
+    .table-row {
       display: flex;
       justify-content: center;
-    }
-
-    .table-row-bottom {
-      display: flex;
-      justify-content: center;
-      gap: 6px;
       align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
     }
 
     .table-wrap {
@@ -207,7 +410,6 @@
       margin: 0;
     }
 
-    /* Round table disc */
     .table-disc {
       position: absolute;
       left: 50%;
@@ -232,7 +434,7 @@
       justify-content: center;
       text-align: center;
       padding: 4px;
-      transition: box-shadow 0.45s ease, transform 0.35s ease;
+      transition: box-shadow 0.4s ease, transform 0.3s ease;
     }
 
     .table-disc::before {
@@ -253,6 +455,25 @@
         inset 0 -8px 18px rgba(42, 4, 6, 0.5);
     }
 
+    .table-disc.active-target {
+      animation: spotlightPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes spotlightPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 0 2px rgba(255, 242, 198, 0.9),
+          0 0 18px rgba(244, 196, 94, 0.55),
+          0 10px 24px var(--shadow-deep);
+      }
+      50% {
+        box-shadow:
+          0 0 0 3px #FFF8DA,
+          0 0 34px rgba(255, 214, 102, 0.95),
+          0 10px 24px var(--shadow-deep);
+      }
+    }
+
     .table-disc.flash {
       animation: tableGlow 0.75s ease-out;
     }
@@ -270,15 +491,16 @@
     }
 
     .table-no {
-      font-size: 10px;
-      letter-spacing: 1px;
-      color: rgba(255, 236, 190, 0.78);
-      margin-bottom: 2px;
+      font-size: calc(var(--table-size) * 0.048);
+      letter-spacing: 0.6px;
+      color: rgba(255, 236, 190, 0.8);
+      margin-bottom: 1px;
+      white-space: nowrap;
     }
 
     .table-title {
       font-weight: 800;
-      font-size: clamp(10px, 2.7vw, 12.5px);
+      font-size: clamp(9.5px, calc(var(--table-size) * 0.06), 14px);
       white-space: nowrap;
       line-height: 1.2;
       color: var(--gold-1);
@@ -291,12 +513,12 @@
     }
 
     .table-count {
-      margin-top: 3px;
-      font-size: 9.5px;
-      color: rgba(255, 236, 190, 0.72);
+      margin-top: 2px;
+      font-size: calc(var(--table-size) * 0.045);
+      color: rgba(255, 236, 190, 0.74);
     }
 
-    /* Seat pills around table */
+    /* Seat pills */
     .seat {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -305,37 +527,63 @@
       justify-content: center;
       border-radius: 999px;
       white-space: nowrap;
-      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.3s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.25s ease;
       z-index: 2;
+      cursor: pointer;
     }
 
     .seat.empty {
-      min-width: 24px;
+      min-width: 22px;
       height: 18px;
-      padding: 0 6px;
+      padding: 0 5px;
       font-size: 9px;
-      color: rgba(255, 235, 190, 0.42);
-      border: 1px dashed rgba(242, 203, 116, 0.34);
-      background: rgba(54, 4, 8, 0.36);
+      color: rgba(255, 235, 190, 0.48);
+      border: 1px dashed rgba(242, 203, 116, 0.36);
+      background: rgba(54, 4, 8, 0.38);
     }
 
     .seat.empty.leader-seat {
-      border-color: rgba(242, 203, 116, 0.68);
-      color: rgba(255, 230, 150, 0.78);
-      background: rgba(158, 107, 20, 0.22);
+      border-color: rgba(242, 203, 116, 0.72);
+      color: rgba(255, 230, 150, 0.85);
+      background: rgba(158, 107, 20, 0.24);
       height: 20px;
-      padding: 0 7px;
+      padding: 0 6px;
       font-weight: 600;
     }
 
     .seat.filled {
-      padding: 2.5px 6.5px;
-      font-size: clamp(9.5px, 2.55vw, 11.5px);
+      padding: 2px 6px;
+      font-size: clamp(9px, 2.4vw, 11.5px);
       font-weight: 700;
       color: #5C070D;
       background: linear-gradient(180deg, #FFFDF5 0%, #FFECC0 100%);
       border: 1px solid #E3B353;
       box-shadow: 0 2px 7px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    @media (max-width: 420px) {
+      .seat.filled {
+        padding: 1.5px 4.5px;
+        font-size: 8.5px;
+      }
+      .seat.filled.leader-seat {
+        padding: 2px 5.5px;
+      }
+      .seat.filled.leader-seat::before {
+        font-size: 8px;
+      }
+    }
+
+    .table-wrap.dense .seat.filled {
+      padding: 1.5px 4.5px;
+      font-size: clamp(8px, 2.1vw, 10px);
+    }
+
+    .table-wrap.dense .seat.empty {
+      min-width: 18px;
+      height: 16px;
+      padding: 0 3px;
+      font-size: 8px;
     }
 
     .seat.filled.leader-seat {
@@ -344,21 +592,35 @@
       border: 1.5px solid #FFF7DA;
       box-shadow: 0 0 14px rgba(244, 196, 94, 0.78), 0 3px 8px rgba(0, 0, 0, 0.42);
       z-index: 4;
-      padding: 3px 8px;
+      padding: 2.5px 7px;
     }
 
     .seat.filled.leader-seat::before {
       content: "★";
       font-size: 9px;
-      margin-right: 2px;
+      margin-right: 1px;
       color: #8A2C00;
     }
 
     .seat.target-highlight {
       border-color: #FFF4C8 !important;
-      background: rgba(244, 196, 94, 0.38) !important;
-      box-shadow: 0 0 16px rgba(255, 222, 125, 0.92);
+      background: rgba(244, 196, 94, 0.42) !important;
+      box-shadow: 0 0 16px rgba(255, 222, 125, 0.94);
       transform: translate(-50%, -50%) scale(1.18);
+      z-index: 6;
+    }
+
+    .seat.swap-selected {
+      border: 2px solid #7CECE0 !important;
+      box-shadow: 0 0 0 3px rgba(124, 236, 224, 0.45), 0 0 20px rgba(124, 236, 224, 0.95) !important;
+      transform: translate(-50%, -50%) scale(1.18);
+      z-index: 8;
+      animation: swapPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes swapPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1.14); }
+      50% { transform: translate(-50%, -50%) scale(1.24); }
     }
 
     .seat.just-landed {
@@ -372,10 +634,10 @@
       100% { transform: translate(-50%, -50%) scale(1); }
     }
 
-    /* Draw reveal dock + controls */
+    /* Draw Dock */
     .dock {
       flex-shrink: 0;
-      background: linear-gradient(180deg, rgba(64, 5, 10, 0.78), rgba(40, 2, 5, 0.92));
+      background: linear-gradient(180deg, rgba(64, 5, 10, 0.8), rgba(40, 2, 5, 0.94));
       border: 1px solid rgba(242, 203, 116, 0.42);
       border-radius: 18px;
       padding: 10px 12px 12px;
@@ -460,9 +722,7 @@
 
     .draw-btn:active:not(:disabled) {
       transform: translateY(3px);
-      box-shadow:
-        0 1px 0 #8F5B0C,
-        0 3px 10px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 1px 0 #8F5B0C, 0 3px 10px rgba(0, 0, 0, 0.35);
     }
 
     .draw-btn:disabled {
@@ -505,10 +765,394 @@
       margin-top: 7px;
       text-align: center;
       font-size: 10.5px;
-      color: rgba(255, 234, 190, 0.7);
+      color: rgba(255, 234, 190, 0.72);
     }
 
-    /* Flying badge overlay */
+    /* ================= QUIZ VIEW ================= */
+    .quiz-board {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 8px 2px 10px;
+      align-content: start;
+    }
+
+    @media (min-width: 680px) {
+      .app.quiz-active {
+        max-width: 880px;
+      }
+      .quiz-board {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+        align-content: center;
+      }
+    }
+
+    .quiz-card {
+      position: relative;
+      min-height: 112px;
+      border-radius: 16px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      border: 1.5px solid rgba(242, 203, 116, 0.52);
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 220, 120, 0.16), transparent 60%),
+        linear-gradient(160deg, #9C131E 0%, #5B060C 100%);
+      box-shadow: 0 8px 18px rgba(28, 2, 4, 0.4), inset 0 1px 0 rgba(255, 236, 190, 0.22);
+      color: var(--gold-1);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      overflow: hidden;
+    }
+
+    .quiz-card:hover {
+      transform: translateY(-2px);
+      border-color: #FFF4C8;
+    }
+
+    .quiz-card:active {
+      transform: scale(0.96);
+    }
+
+    .quiz-card.rolling {
+      border-color: #FFFDF0 !important;
+      box-shadow: 0 0 0 3px rgba(255, 228, 120, 0.65), 0 0 28px rgba(255, 210, 90, 0.92);
+      transform: scale(1.06);
+      z-index: 4;
+    }
+
+    .quiz-card-num {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      line-height: 1;
+      background: linear-gradient(180deg, #FFF9DE 0%, #F4C358 60%, #CE8B1C 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .quiz-card-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 238, 196, 0.92);
+    }
+
+    .quiz-card-tip {
+      font-size: 10.5px;
+      color: rgba(255, 226, 168, 0.72);
+    }
+
+    /* Public / Revealed Quiz Card */
+    .quiz-card.public {
+      align-items: flex-start;
+      justify-content: space-between;
+      text-align: left;
+      padding: 9px 10px;
+      background: linear-gradient(180deg, #FFFBF0 0%, #FFEBC1 100%);
+      border: 1.5px solid #DFAB47;
+      color: #4B0A0E;
+      box-shadow: 0 6px 16px rgba(28, 2, 4, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .quiz-card-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .quiz-public-pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #0D5C34;
+      background: #D5F8E4;
+      border: 1px solid #6EDB9B;
+      white-space: nowrap;
+    }
+
+    .quiz-cat-pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .quiz-cat-pill.fun {
+      background: rgba(168, 18, 29, 0.14);
+      color: #8C0D16;
+    }
+
+    .quiz-cat-pill.banking {
+      background: rgba(18, 84, 152, 0.15);
+      color: #114B8C;
+    }
+
+    .modal .quiz-cat-pill.fun {
+      background: rgba(242, 203, 116, 0.24);
+      color: #FFF2C6;
+      border: 1px solid rgba(242, 203, 116, 0.56);
+    }
+
+    .modal .quiz-cat-pill.banking {
+      background: rgba(102, 180, 255, 0.24);
+      color: #D8EEFF;
+      border: 1px solid rgba(130, 198, 255, 0.62);
+    }
+
+    .quiz-card-q {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: #4B0A0E;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .quiz-card-ans {
+      width: 100%;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #7A2B00;
+      background: rgba(212, 155, 56, 0.22);
+      border-left: 2.5px solid #C8861A;
+      padding: 3px 6px;
+      border-radius: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Quiz Modal Body */
+    .quiz-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .quiz-status-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .quiz-status-badge.pending {
+      background: rgba(242, 203, 116, 0.22);
+      color: var(--gold-1);
+      border: 1px solid rgba(242, 203, 116, 0.55);
+    }
+
+    .quiz-status-badge.public {
+      background: rgba(30, 158, 99, 0.28);
+      color: #BFFFD8;
+      border: 1px solid #6DF2A0;
+    }
+
+    .quiz-question-box {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.6;
+      color: #FFF9E6;
+      background: rgba(34, 2, 5, 0.48);
+      border: 1px solid rgba(242, 203, 116, 0.32);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-opt {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(242, 203, 116, 0.38);
+      background: rgba(255, 244, 214, 0.1);
+      color: var(--cream);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.1s;
+    }
+
+    .quiz-opt:hover {
+      background: rgba(242, 203, 116, 0.2);
+    }
+
+    .quiz-opt.selected {
+      background: rgba(244, 196, 94, 0.3);
+      border-color: #FFF2C6;
+      color: #FFFDF0;
+      box-shadow: 0 0 12px rgba(244, 196, 94, 0.35);
+    }
+
+    .quiz-live-cue {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      color: var(--gold-1);
+      background: rgba(158, 107, 20, 0.26);
+      border: 1px dashed rgba(242, 203, 116, 0.65);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .quiz-answer-box {
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255, 245, 206, 0.96), rgba(248, 224, 152, 0.96));
+      color: #4A1400;
+      border: 2px solid #FFF8DC;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .quiz-answer-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #8C3B00;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+    }
+
+    .quiz-answer-text {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .quiz-answer-exp {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #5C2208;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(140, 59, 0, 0.28);
+    }
+
+    /* ================= BIG SCREEN MODE ================= */
+    .bigscreen-exit {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 950;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-1);
+      background: rgba(42, 3, 6, 0.85);
+      border: 1.5px solid rgba(242, 203, 116, 0.72);
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .bigscreen-hint {
+      display: none;
+      position: fixed;
+      bottom: 10px;
+      right: 16px;
+      z-index: 940;
+      font-size: 11px;
+      color: rgba(255, 232, 185, 0.58);
+      pointer-events: none;
+    }
+
+    body.big-screen .bigscreen-exit,
+    body.big-screen .bigscreen-hint {
+      display: block;
+    }
+
+    body.big-screen .app {
+      max-width: 100%;
+      padding: 14px 28px 20px;
+    }
+
+    body.big-screen .title {
+      font-size: clamp(28px, 3.2vw, 44px);
+    }
+
+    body.big-screen .stage {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    body.big-screen .table-row {
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    body.big-screen .reveal-name {
+      font-size: 28px;
+    }
+
+    body.big-screen .draw-btn {
+      font-size: 20px;
+      padding: 16px 24px;
+    }
+
+    body.big-screen .dock {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    body.big-screen .quiz-board {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      align-content: center;
+    }
+
+    body.big-screen .quiz-card {
+      min-height: 164px;
+      padding: 16px 14px;
+    }
+
+    body.big-screen .quiz-card-num {
+      font-size: 46px;
+    }
+
+    body.big-screen .quiz-card-q {
+      font-size: 14px;
+    }
+
+    body.big-screen .quiz-card-ans {
+      font-size: 13px;
+    }
+
+    /* ================= FLYING FX ================= */
     .fly-badge {
       position: fixed;
       left: 0;
@@ -543,7 +1187,7 @@
       height: 7px;
       border-radius: 50%;
       pointer-events: none;
-      z-index: 998;
+      z-index: 1250;
       background: radial-gradient(circle, #FFFDF0 0%, #FFD466 55%, transparent 100%);
       transform: translate(-50%, -50%);
     }
@@ -557,16 +1201,16 @@
       z-index: 990;
     }
 
-    /* Modal */
+    /* ================= MODALS ================= */
     .modal-mask {
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(24, 2, 4, 0.72);
+      background: rgba(24, 2, 4, 0.76);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 14px;
       backdrop-filter: blur(4px);
     }
 
@@ -576,23 +1220,28 @@
 
     .modal {
       width: 100%;
-      max-width: 420px;
-      max-height: 82dvh;
+      max-width: 480px;
+      max-height: 86dvh;
       display: flex;
       flex-direction: column;
       border-radius: 18px;
-      background: linear-gradient(180deg, #8B0F17 0%, #52060B 100%);
-      border: 1.5px solid rgba(242, 203, 116, 0.6);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(180deg, #8B0F17 0%, #4E050A 100%);
+      border: 1.5px solid rgba(242, 203, 116, 0.62);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
       overflow: hidden;
     }
 
+    .modal.wide {
+      max-width: 580px;
+    }
+
     .modal-head {
-      padding: 14px 16px;
+      padding: 13px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid rgba(242, 203, 116, 0.25);
+      flex-shrink: 0;
     }
 
     .modal-title {
@@ -604,7 +1253,7 @@
     .modal-close {
       appearance: none;
       border: none;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       color: var(--gold-1);
       width: 28px;
       height: 28px;
@@ -620,10 +1269,11 @@
       font-size: 13px;
       line-height: 1.6;
       color: var(--cream);
+      user-select: text;
     }
 
     .group-card {
-      background: rgba(42, 3, 6, 0.45);
+      background: rgba(42, 3, 6, 0.48);
       border: 1px solid rgba(242, 203, 116, 0.28);
       border-radius: 12px;
       padding: 10px 12px;
@@ -636,6 +1286,7 @@
       margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .name-chips {
@@ -651,6 +1302,9 @@
       background: rgba(255, 244, 214, 0.14);
       border: 1px solid rgba(242, 203, 116, 0.35);
       color: var(--cream);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .chip.drawn {
@@ -665,35 +1319,235 @@
       border-color: #FFF2C6;
     }
 
+    .chip-tag {
+      font-size: 10px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(54, 4, 8, 0.65);
+      color: #FFE494;
+      border: 1px solid rgba(242, 203, 116, 0.4);
+    }
+
+    .chip.leader .chip-tag {
+      background: rgba(74, 25, 0, 0.18);
+      color: #4A1900;
+      border-color: rgba(74, 25, 0, 0.35);
+    }
+
+    .chip-del {
+      border: none;
+      background: transparent;
+      color: #FFD1D1;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
     .modal-foot {
       padding: 10px 16px 14px;
       display: flex;
       gap: 8px;
       border-top: 1px solid rgba(242, 203, 116, 0.22);
+      flex-shrink: 0;
     }
 
-    .copy-btn {
+    .btn-primary-sm,
+    .btn-secondary-sm {
       flex: 1;
       appearance: none;
-      border: none;
       border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      color: #4E1600;
-      background: linear-gradient(180deg, #FFF0B8, #E3A739);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
       cursor: pointer;
     }
 
+    .btn-primary-sm {
+      border: none;
+      color: #4E1600;
+      background: linear-gradient(180deg, #FFF0B8, #E3A739);
+    }
+
+    .btn-secondary-sm {
+      border: 1px solid rgba(242, 203, 116, 0.5);
+      color: var(--gold-1);
+      background: rgba(255, 240, 200, 0.1);
+    }
+
+    /* Poster Preview */
+    .poster-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .poster-img {
+      width: 100%;
+      max-height: 62dvh;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 203, 116, 0.45);
+      background: #420408;
+    }
+
+    .poster-tip {
+      font-size: 12px;
+      color: var(--gold-2);
+      text-align: center;
+    }
+
+    /* Settings Form */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 203, 116, 0.35);
+      background: rgba(42, 3, 6, 0.45);
+      color: rgba(255, 232, 185, 0.78);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(180deg, #FFF0B8, #E3A739);
+      color: #4E1600;
+      border-color: #FFF6D6;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-2);
+      margin-bottom: 4px;
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 203, 116, 0.38);
+      background: rgba(34, 2, 5, 0.65);
+      color: var(--cream);
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .table-edit-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .table-edit-row input[type="text"] {
+      flex: 1;
+    }
+
+    .table-edit-row input[type="number"] {
+      width: 72px;
+      text-align: center;
+    }
+
+    .rule-builder-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: nowrap;
+      margin-bottom: 8px;
+    }
+
+    .rule-builder-row select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(42, 3, 6, 0.5);
+      border: 1px solid rgba(242, 203, 116, 0.28);
+      margin-bottom: 10px;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFE6E6;
+      background: rgba(180, 20, 28, 0.78);
+      border: 1px solid #FF8A8A;
+    }
+
+    .error-banner.show {
+      display: block;
+    }
+
+    .mode-pills {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-pill {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 203, 116, 0.36);
+      background: rgba(42, 3, 6, 0.48);
+      color: var(--cream);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: rgba(244, 196, 94, 0.28);
+      border-color: #FFF2C6;
+      color: #FFFDF0;
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.9);
-      z-index: 1200;
-      background: rgba(28, 3, 5, 0.92);
+      z-index: 1300;
+      background: rgba(28, 3, 5, 0.94);
       color: var(--gold-1);
-      border: 1px solid rgba(242, 203, 116, 0.6);
+      border: 1px solid rgba(242, 203, 116, 0.65);
       padding: 9px 18px;
       border-radius: 999px;
       font-size: 13px;
@@ -701,6 +1555,8 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.22s, transform 0.22s;
+      max-width: 86vw;
+      text-align: center;
     }
 
     .toast.show {
@@ -711,60 +1567,187 @@
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
+  <button class="bigscreen-exit" id="btn-exit-bigscreen" type="button">退出大屏 (Esc)</button>
+  <div class="bigscreen-hint" id="bigscreen-hint">快捷键：Space 抽签/揭晓 · A 连抽 · Z 撤销 · R 随机选题 · F 大屏</div>
 
-  <div class="app">
-    <header class="header">
-      <div class="brand-tag">CITIC BANK · 南七支行</div>
-      <h1 class="title">中信银行南七支行抽签</h1>
-      <div class="status-bar">
-        <span id="phase-pill" class="phase-pill">
-          <span class="phase-dot"></span>
-          <span id="phase-text">第一阶段：领导抽签 0/3</span>
-        </span>
-        <div class="mini-actions">
+  <div class="app home-active" id="app-root">
+    <!-- ========== HOME VIEW ========== -->
+    <section class="view active" id="view-home">
+      <div class="home-wrap">
+        <div class="home-hero">
+          <div class="brand-tag" id="home-subtitle">CITIC BANK · 南七支行</div>
+          <h1 class="home-title" id="home-title">中信银行南七支行活动助手</h1>
+          <p class="home-sub">请选择今晚要开启的互动环节，两个环节进度自动保存，随时切换不丢失。</p>
+        </div>
+
+        <div class="home-grid">
+          <button class="entry-card" id="entry-draw" type="button">
+            <div class="entry-top">
+              <div class="entry-icon">🏮</div>
+              <span class="entry-badge" id="home-draw-badge">进度 0/26</span>
+            </div>
+            <div class="entry-title">圆桌分桌抽签</div>
+            <div class="entry-desc">
+              默认三桌 9/9/8 等大圆桌，支持按桌顺序或随机空位抽签、飞入动画、点击换座、撤销重抽、规则约束与分桌海报导出。
+            </div>
+            <div class="entry-cta">进入抽签 →</div>
+          </button>
+
+          <button class="entry-card" id="entry-quiz" type="button">
+            <div class="entry-top">
+              <div class="entry-icon">🎁</div>
+              <span class="entry-badge" id="home-quiz-badge">已公开 0/10</span>
+            </div>
+            <div class="entry-title">有奖问答互动</div>
+            <div class="entry-desc">
+              精选 10 道题目（8 道活跃气氛 + 2 道银行业务），点击盲盒选题作答，揭晓答案后题目自动保持「已公开」状态。
+            </div>
+            <div class="entry-cta">进入问答 →</div>
+          </button>
+        </div>
+
+        <div class="home-utils">
+          <button class="mini-btn" id="home-btn-sound" type="button">🔊 音效开</button>
+          <button class="mini-btn" id="home-btn-bigscreen" type="button">🖥️ 大屏模式</button>
+          <button class="mini-btn" id="home-btn-settings" type="button">⚙️ 抽签设置</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== DRAW VIEW ========== -->
+    <section class="view" id="view-draw">
+      <header class="header">
+        <div class="brand-tag" id="draw-subtitle">CITIC BANK · 南七支行</div>
+        <h1 class="title" id="draw-title">中信银行南七支行抽签</h1>
+        <div class="toolbar-row">
+          <button class="mini-btn" id="btn-draw-home" type="button">← 首页</button>
+          <span id="phase-pill" class="phase-pill">
+            <span class="phase-dot"></span>
+            <span id="phase-text">第一阶段：领导抽签 0/3</span>
+          </span>
+          <button class="mini-btn" id="btn-sound" type="button" title="音效开关">🔊</button>
+          <button class="mini-btn" id="btn-bigscreen" type="button">大屏</button>
+        </div>
+        <div class="toolbar-row">
+          <button class="mini-btn" id="btn-undo" type="button" disabled>撤销</button>
           <button class="mini-btn" id="btn-roster" type="button">名单</button>
           <button class="mini-btn" id="btn-summary" type="button">总览</button>
+          <button class="mini-btn" id="btn-settings" type="button">设置</button>
           <button class="mini-btn" id="btn-reset" type="button">重置</button>
         </div>
-      </div>
-    </header>
-
-    <main class="stage" id="stage">
-      <div class="table-row-top">
-        <div class="table-wrap top" id="table-wrap-0"></div>
-      </div>
-      <div class="table-row-bottom">
-        <div class="table-wrap bottom" id="table-wrap-1"></div>
-        <div class="table-wrap bottom" id="table-wrap-2"></div>
-      </div>
-    </main>
-
-    <section class="dock">
-      <div class="reveal-area" id="reveal-area">
-        <div class="reveal-left">
-          <span class="reveal-label" id="reveal-label">准备就绪 · 先抽领导座位</span>
-          <div class="reveal-name" id="reveal-name">点击下方开始抽签</div>
+        <div class="swap-banner" id="swap-banner">
+          <span id="swap-banner-text">换座模式</span>
+          <button class="swap-cancel" id="btn-cancel-swap" type="button">取消</button>
         </div>
-        <div class="reveal-dest" id="reveal-dest">共 3 桌 · 26 人</div>
-      </div>
-      <div class="btn-row">
-        <button class="draw-btn" id="btn-draw" type="button">抽取领导座位</button>
-        <button class="auto-btn" id="btn-auto" type="button">自动连抽</button>
-      </div>
-      <div class="remaining-hint" id="remaining-hint">待抽领导：周纲行长、祖行长、许行长</div>
+      </header>
+
+      <main class="stage" id="stage"></main>
+
+      <section class="dock">
+        <div class="reveal-area" id="reveal-area">
+          <div class="reveal-left">
+            <span class="reveal-label" id="reveal-label">准备就绪 · 先抽领导座位</span>
+            <div class="reveal-name" id="reveal-name">点击下方开始抽签</div>
+          </div>
+          <div class="reveal-dest" id="reveal-dest">共 3 桌 · 26 人</div>
+        </div>
+        <div class="btn-row">
+          <button class="draw-btn" id="btn-draw" type="button">抽取一号桌领导</button>
+          <button class="auto-btn" id="btn-auto" type="button">自动连抽</button>
+        </div>
+        <div class="remaining-hint" id="remaining-hint">提示：点击任意座位可手动换座 · 进度自动保存</div>
+      </section>
+    </section>
+
+    <!-- ========== QUIZ VIEW ========== -->
+    <section class="view" id="view-quiz">
+      <header class="header">
+        <div class="brand-tag">CITIC BANK · 有奖互动</div>
+        <h1 class="title">有奖问答互动</h1>
+        <div class="toolbar-row">
+          <button class="mini-btn" id="btn-quiz-home" type="button">← 首页</button>
+          <span id="quiz-progress-pill" class="phase-pill">
+            <span class="phase-dot"></span>
+            <span id="quiz-progress-text">已公开 0/10 题 · 8气氛 + 2业务</span>
+          </span>
+        </div>
+        <div class="toolbar-row">
+          <button class="mini-btn" id="btn-quiz-sound" type="button">🔊</button>
+          <button class="mini-btn" id="btn-quiz-bigscreen" type="button">大屏</button>
+          <button class="mini-btn" id="btn-quiz-edit" type="button">编辑题库</button>
+          <button class="mini-btn" id="btn-quiz-reset" type="button">重置题板</button>
+        </div>
+      </header>
+
+      <main class="quiz-board" id="quiz-board"></main>
+
+      <section class="dock">
+        <div class="btn-row">
+          <button class="draw-btn" id="btn-quiz-random" type="button">随机抽一题（剩 10 题）</button>
+        </div>
+        <div class="remaining-hint">点击任意题号卡作答，揭晓答案后该题自动转为「已公开」状态</div>
+      </section>
     </section>
   </div>
 
-  <!-- Modal -->
+  <!-- Generic Modal (Roster / Summary / Poster) -->
   <div class="modal-mask" id="modal-mask">
-    <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal" role="dialog" aria-modal="true" id="modal-box">
       <div class="modal-head">
         <div class="modal-title" id="modal-title">标题</div>
         <button class="modal-close" id="modal-close" type="button" aria-label="关闭">×</button>
       </div>
       <div class="modal-body" id="modal-body"></div>
-      <div class="modal-foot" id="modal-foot" style="display:none;">
-        <button class="copy-btn" id="btn-copy-summary" type="button">复制分桌结果（可发微信群）</button>
+      <div class="modal-foot" id="modal-foot" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Quiz Question Modal -->
+  <div class="modal-mask" id="quiz-modal-mask">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title" id="quiz-modal-title">第 1 题</div>
+        <button class="modal-close" id="quiz-modal-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="quiz-modal-body"></div>
+      <div class="modal-foot" id="quiz-modal-foot"></div>
+    </div>
+  </div>
+
+  <!-- Quiz Editor Modal -->
+  <div class="modal-mask" id="quiz-edit-mask">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title">编辑有奖问答题库（10 题）</div>
+        <button class="modal-close" id="quiz-edit-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="quiz-edit-body"></div>
+      <div class="modal-foot">
+        <button class="btn-secondary-sm" id="btn-quiz-restore" type="button">恢复默认 10 题</button>
+        <button class="btn-primary-sm" id="btn-quiz-save" type="button">保存本题修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-mask" id="settings-mask">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title">抽签与活动设置</div>
+        <button class="modal-close" id="settings-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="roster" type="button">名单与桌数</button>
+          <button class="tab-btn" data-tab="rules" type="button">规则约束</button>
+          <button class="tab-btn" data-tab="prefs" type="button">偏好</button>
+        </div>
+        <div class="error-banner" id="settings-error"></div>
+        <div id="settings-pane"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-secondary-sm" id="settings-cancel" type="button">取消</button>
+        <button class="btn-primary-sm" id="settings-save" type="button">保存设置</button>
       </div>
     </div>
   </div>
@@ -775,177 +1758,997 @@
     (function () {
       'use strict';
 
-      // === Exact Roster (3 Leaders + 23 Employees = 26 People) ===
-      const LEADERS = [
-        { id: 'zhou', name: '周纲行长', shortName: '周纲行长', tableTitle: '周纲行长桌' },
-        { id: 'zu', name: '祖行长', fullName: '祖国恒', shortName: '祖行长', tableTitle: '祖行长桌' },
-        { id: 'xu', name: '许行长', fullName: '许璐璐', shortName: '许行长', tableTitle: '许行长桌' }
+      // ============================================================
+      // 1. Constants & Shared Engine (Parity with miniprogram/utils/)
+      // ============================================================
+      const STORAGE_KEY = 'citic_nanqi_draw_v2';
+
+      const DEFAULT_CONFIG = {
+        title: '中信银行南七支行抽签',
+        subtitle: 'CITIC BANK · 南七支行',
+        drawMode: 'sequential',
+        soundEnabled: true,
+        vibrateEnabled: true,
+        tables: [
+          { id: 0, label: '一号桌', seatCount: 9 },
+          { id: 1, label: '二号桌', seatCount: 9 },
+          { id: 2, label: '三号桌', seatCount: 8 }
+        ],
+        leaders: [
+          { id: 'zhou', name: '周纲行长', shortName: '周纲行长', tableTitle: '周纲行长桌' },
+          { id: 'zu', name: '祖行长', fullName: '祖国恒', shortName: '祖行长', tableTitle: '祖行长桌' },
+          { id: 'xu', name: '许行长', fullName: '许璐璐', shortName: '许行长', tableTitle: '许行长桌' }
+        ],
+        employees: [
+          '钱坤', '刘静静', '王艳', '梁晶晶', '焦朋林',
+          '刘娟娟', '邱琛玮', '刘加陈', '汪瑾', '李鲍',
+          '张雨枫', '储嘉惠', '杨阳', '魏正康', '秦祖龙',
+          '卫娇龙', '杨晓月', '张若彤', '王婧',
+          '何师傅', '盛师傅', '金大姐', '顾冰彦'
+        ],
+        rules: {
+          pins: [{ name: '周纲行长', tableId: 0 }],
+          sameTable: [],
+          avoidTable: []
+        }
+      };
+
+      const DEFAULT_QUIZ_QUESTIONS = [
+        {
+          id: 1,
+          category: 'fun',
+          tag: '银行冷笑话',
+          question: '为什么银行的门大多做成“推拉门”或“旋转门”，很少做成完全敞开的大门？',
+          options: [
+            'A. 主要是为了挡风保暖',
+            'B. 寓意“财气”和客户只进不出、聚财纳福',
+            'C. 防止隔壁同行来串门',
+            'D. 顺便帮客户锻炼臂力'
+          ],
+          answer: 'B. 寓意“财气”和客户只进不出、聚财纳福！',
+          explanation: '除了安防与节能保暖外，更讨个“聚财纳福”的好彩头，祝南七支行新的一年财源广进、人气爆棚！'
+        },
+        {
+          id: 2,
+          category: 'fun',
+          tag: '脑筋急转弯',
+          question: '世界上哪家“银行”全年无休、从不收手续费，人人都往里“存”过，却从来没人能“取”出来一分钱？',
+          options: [
+            'A. 瑞士银行',
+            'B. 时间银行',
+            'C. 猪猪存钱罐',
+            'D. 零钱通'
+          ],
+          answer: 'B. 时间银行',
+          explanation: '时间一去不复返，只能珍惜不能倒退！所以今晚吃好喝好、尽情开心最重要！'
+        },
+        {
+          id: 3,
+          category: 'fun',
+          tag: '现场互动',
+          question: '5 秒快问快答！请答题人一口气说出今晚到场的「三位行长」称呼，并现场送上一句新年/晚宴祝福语！',
+          options: [],
+          answer: '周纲行长、祖行长（祖国恒）、许行长（许璐璐）＋ 现场送上真诚祝福！',
+          explanation: '气氛担当必答题！表达顺畅、祝福走心，全场鼓掌通过即可领取奖品！'
+        },
+        {
+          id: 4,
+          category: 'fun',
+          tag: '网点趣闻',
+          question: '客户去银行存 100 块钱，柜员问存定期还是活期，客户脱口而出：“存‘死期’！” 为什么大家都笑了？',
+          options: [
+            'A. 民间常把定期存款戏称为“死期”',
+            'B. 100 元不能存定期',
+            'C. 银行没有定期业务',
+            'D. 柜员听成了“星期”'
+          ],
+          answer: 'A. 民间常把定期存款戏称为“死期”',
+          explanation: '一线网点常见可爱口误！正式业务名称是“整存整取定期存款”，听完让人忍俊不禁~'
+        },
+        {
+          id: 5,
+          category: 'banking',
+          tag: '银行业务 · 存款保险',
+          question: '根据我国《存款保险条例》，同一存款人在同一家投保机构所有被保险存款账户的本金和利息合并计算，最高偿付限额是多少？',
+          options: [
+            'A. 20 万元人民币',
+            'B. 50 万元人民币',
+            'C. 100 万元人民币',
+            'D. 不设上限'
+          ],
+          answer: 'B. 50 万元人民币',
+          explanation: '存款保险实行限额偿付，最高偿付限额为人民币 50 万元，超出部分依法从投保机构清算财产中受偿，是日常厅堂服务与消保宣教的高频核心知识点！'
+        },
+        {
+          id: 6,
+          category: 'fun',
+          tag: '吉祥成语挑战',
+          question: '10 秒抢答挑战！请一口气说出 4 个带有「金」「财」或「发」字的成语或四字吉祥话（不能重复）！',
+          options: [],
+          answer: '参考：财源滚滚、恭喜发财、日进斗金、招财进宝、金玉满堂、点石成金、发扬光大等',
+          explanation: '连出四个好彩头，为南七支行送上满满财运，全场掌声颁奖！'
+        },
+        {
+          id: 7,
+          category: 'fun',
+          tag: '生活冷知识',
+          question: '大家每天都和金融打交道，请问第五套人民币 100 元纸币背面印制的我国著名建筑是哪一座？',
+          options: [
+            'A. 天安门城楼',
+            'B. 人民大会堂',
+            'C. 故宫太和殿',
+            'D. 国家大剧院'
+          ],
+          answer: 'B. 人民大会堂',
+          explanation: '100 元背面是庄严的北京人民大会堂（50 元布达拉宫、20 元桂林山水、10 元长江三峡、5 元泰山、1 元西湖三潭印月）。'
+        },
+        {
+          id: 8,
+          category: 'fun',
+          tag: '职场幽默',
+          question: '哪些字眼平时工作群里看到会心头一紧，但在年终奖或业绩播报里看到却会笑开花？',
+          options: [
+            'A. “加”班 / “加”薪',
+            'B. “零”容忍 / 多几个“零”',
+            'C. 监管“红”线 / 业绩开门“红”',
+            'D. 以上全都太真实了！'
+          ],
+          answer: 'D. 以上全都太真实了！',
+          explanation: '金融人真实写照！祝南七支行全体同事新的一年奖金多几个“零”，业绩天天“开门红”！'
+        },
+        {
+          id: 9,
+          category: 'fun',
+          tag: '同桌默契',
+          question: '暖心互动题！请答题人邀请身旁的一位同桌同事一起举杯（茶水饮料皆可），并当面互相夸赞对方一个工作或生活中的闪光点！',
+          options: [],
+          answer: '双方真诚互夸并举杯同庆，收获全场掌声即可领奖！',
+          explanation: '最好的团队氛围就是彼此看见闪光点，为温暖有爱的南七支行大家庭干杯！'
+        },
+        {
+          id: 10,
+          category: 'banking',
+          tag: '银行业务 · 中信与合规',
+          question: '中信银行全国统一官方客户服务热线号码，以及反洗钱工作中「了解你的客户（客户身份识别）」的英文简称分别是？',
+          options: [
+            'A. 95558 / KYC',
+            'B. 95588 / KYC',
+            'C. 95558 / VIP',
+            'D. 95566 / AML'
+          ],
+          answer: 'A. 95558 / KYC（Know Your Customer）',
+          explanation: '中信银行官方客服热线是 95558；KYC（了解你的客户）是银行反洗钱与合规风控的基石，南七支行业务发展与合规经营两手都硬！'
+        }
       ];
 
-      const EMPLOYEES = [
-        '钱坤', '刘静静', '王艳', '梁晶晶', '焦朋林',
-        '刘娟娟', '邱琛玮', '刘加陈', '汪瑾', '李鲍',
-        '张雨枫', '储嘉惠', '杨阳', '魏正康', '秦祖龙',
-        '卫娇龙', '杨晓月', '张若彤', '王婧',
-        '何师傅', '盛师傅', '金大姐', '顾冰彦'
-      ];
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
-      // Table capacities: 1 leader + 8/8/7 employees = 9/9/8 = 26 total seats
-      const TABLE_CONFIGS = [
-        { id: 0, label: '一号桌', seatCount: 9, layout: 'top', rx: 38.5, ry: 39.5, cy: 52 },
-        { id: 1, label: '二号桌', seatCount: 9, layout: 'bottom', rx: 38.5, ry: 39.5, cy: 52 },
-        { id: 2, label: '三号桌', seatCount: 8, layout: 'bottom', rx: 38.5, ry: 39.5, cy: 52 }
-      ];
+      function cloneConfig(config) {
+        const src = config || DEFAULT_CONFIG;
+        return {
+          title: typeof src.title === 'string' ? src.title : DEFAULT_CONFIG.title,
+          subtitle: typeof src.subtitle === 'string' ? src.subtitle : DEFAULT_CONFIG.subtitle,
+          drawMode: src.drawMode === 'random' ? 'random' : 'sequential',
+          soundEnabled: src.soundEnabled !== false,
+          vibrateEnabled: src.vibrateEnabled !== false,
+          tables: (src.tables || []).map((t, idx) => ({
+            id: idx,
+            label: String(t.label || '').trim(),
+            seatCount: Number(t.seatCount)
+          })),
+          leaders: (src.leaders || []).map((l, idx) => {
+            const name = String(l.name || '').trim();
+            const fullName = l.fullName ? String(l.fullName).trim() : '';
+            const obj = {
+              id: l.id || ('leader_' + idx + '_' + name),
+              name,
+              shortName: l.shortName ? String(l.shortName).trim() : name,
+              tableTitle: l.tableTitle ? String(l.tableTitle).trim() : (name.endsWith('桌') ? name : name + '桌')
+            };
+            if (fullName) obj.fullName = fullName;
+            return obj;
+          }),
+          employees: (src.employees || []).map((e) => String(e || '').trim()),
+          rules: {
+            pins: ((src.rules && src.rules.pins) || []).map((p) => ({
+              name: String(p.name || '').trim(),
+              tableId: Number(p.tableId)
+            })),
+            sameTable: ((src.rules && src.rules.sameTable) || []).map((pair) => [
+              String(pair[0] || '').trim(),
+              String(pair[1] || '').trim()
+            ]),
+            avoidTable: ((src.rules && src.rules.avoidTable) || []).map((pair) => [
+              String(pair[0] || '').trim(),
+              String(pair[1] || '').trim()
+            ])
+          }
+        };
+      }
 
-      // Compute elliptical ring positions around each table (seat 0 is always 12 o'clock leader seat)
-      function getSeatCoords(cfg) {
+      function splitEntries(text) {
+        return String(text || '')
+          .split(/[\n,，、;；]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+
+      function parseLeadersText(text) {
+        return splitEntries(text).map((entry, idx) => {
+          const match = entry.match(/^(.+?)[（(]([^）)]+)[）)]\s*$/);
+          const name = match ? match[1].trim() : entry;
+          const fullName = match ? match[2].trim() : '';
+          const obj = {
+            id: 'leader_' + idx + '_' + name,
+            name,
+            shortName: name,
+            tableTitle: name.endsWith('桌') ? name : name + '桌'
+          };
+          if (fullName) obj.fullName = fullName;
+          return obj;
+        });
+      }
+
+      function parseEmployeesText(text) {
+        return splitEntries(text);
+      }
+
+      function computeSeatCoords(seatCount) {
+        const rx = seatCount >= 10 ? 41 : 38.5;
+        const ry = seatCount >= 10 ? 41.5 : 39.5;
+        const cy = 52;
         const coords = [];
-        for (let i = 0; i < cfg.seatCount; i++) {
-          const angleDeg = -90 + (360 / cfg.seatCount) * i;
+        for (let i = 0; i < seatCount; i++) {
+          const angleDeg = -90 + (360 / seatCount) * i;
           const rad = (angleDeg * Math.PI) / 180;
           coords.push({
-            x: 50 + cfg.rx * Math.cos(rad),
-            y: cfg.cy + cfg.ry * Math.sin(rad)
+            x: (50 + rx * Math.cos(rad)).toFixed(2),
+            y: (cy + ry * Math.sin(rad)).toFixed(2)
           });
         }
         return coords;
       }
 
-      // === State ===
-      let state = createInitialState();
+      function buildInitialTables(config) {
+        return config.tables.map((t, idx) => ({
+          id: idx,
+          label: t.label,
+          seatCount: t.seatCount,
+          leader: null,
+          filledCount: 0,
+          seats: computeSeatCoords(t.seatCount).map((c) => ({ x: c.x, y: c.y, name: '' }))
+        }));
+      }
 
-      function createInitialState() {
+      function computePhase(remL, remE) {
+        if (remL.length > 0) return 'leader';
+        if (remE.length > 0) return 'employee';
+        return 'done';
+      }
+
+      function createInitialDrawState(config) {
+        const cfg = cloneConfig(config || DEFAULT_CONFIG);
+        const remainingLeaders = cfg.leaders.map((l) => ({ ...l }));
+        const remainingEmployees = [...cfg.employees];
         return {
-          tables: TABLE_CONFIGS.map((cfg) => ({
-            ...cfg,
-            leader: null,
-            seats: new Array(cfg.seatCount).fill(null) // seats[0] is leader
-          })),
-          remainingLeaders: [...LEADERS],
-          remainingEmployees: [...EMPLOYEES],
-          phase: 'leader', // 'leader' | 'employee' | 'done'
-          isAnimating: false,
-          autoMode: false,
-          autoTimer: null
+          config: cfg,
+          tables: buildInitialTables(cfg),
+          remainingLeaders,
+          remainingEmployees,
+          phase: computePhase(remainingLeaders, remainingEmployees),
+          history: []
         };
       }
 
-      // === DOM Elements ===
-      const elPhasePill = document.getElementById('phase-pill');
-      const elPhaseText = document.getElementById('phase-text');
-      const elRevealLabel = document.getElementById('reveal-label');
-      const elRevealName = document.getElementById('reveal-name');
-      const elRevealDest = document.getElementById('reveal-dest');
-      const elBtnDraw = document.getElementById('btn-draw');
-      const elBtnAuto = document.getElementById('btn-auto');
-      const elHint = document.getElementById('remaining-hint');
+      function cloneQuizQuestions(qs) {
+        const src = Array.isArray(qs) && qs.length > 0 ? qs : DEFAULT_QUIZ_QUESTIONS;
+        return src.map((q, idx) => ({
+          id: Number(q.id) || (idx + 1),
+          category: q.category === 'banking' ? 'banking' : 'fun',
+          tag: String(q.tag || (q.category === 'banking' ? '银行业务' : '活跃气氛')).trim(),
+          question: String(q.question || '').trim(),
+          options: Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()).filter(Boolean) : [],
+          answer: String(q.answer || '').trim(),
+          explanation: String(q.explanation || '').trim()
+        }));
+      }
+
+      function createInitialQuizState(questions) {
+        return {
+          questions: cloneQuizQuestions(questions || DEFAULT_QUIZ_QUESTIONS),
+          revealedIds: [],
+          selectedOptions: {}
+        };
+      }
+
+      function normalizeQuizState(raw) {
+        if (!raw || typeof raw !== 'object' || !Array.isArray(raw.questions) || raw.questions.length === 0) {
+          return createInitialQuizState(DEFAULT_QUIZ_QUESTIONS);
+        }
+        const questions = cloneQuizQuestions(raw.questions).map((q, idx) => ({
+          ...q,
+          id: idx + 1,
+          question: q.question || DEFAULT_QUIZ_QUESTIONS[idx % DEFAULT_QUIZ_QUESTIONS.length].question,
+          answer: q.answer || DEFAULT_QUIZ_QUESTIONS[idx % DEFAULT_QUIZ_QUESTIONS.length].answer
+        }));
+        const validIds = new Set(questions.map((q) => q.id));
+        const revealedIds = Array.isArray(raw.revealedIds)
+          ? Array.from(new Set(raw.revealedIds.map(Number).filter((id) => validIds.has(id)))).sort((a, b) => a - b)
+          : [];
+        const selectedOptions = {};
+        if (raw.selectedOptions && typeof raw.selectedOptions === 'object') {
+          Object.keys(raw.selectedOptions).forEach((k) => {
+            const id = Number(k);
+            const val = Number(raw.selectedOptions[k]);
+            if (validIds.has(id) && Number.isInteger(val) && val >= 0) selectedOptions[id] = val;
+          });
+        }
+        return { questions, revealedIds, selectedOptions };
+      }
+
+      function shuffleArray(arr) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = out[i];
+          out[i] = out[j];
+          out[j] = tmp;
+        }
+        return out;
+      }
+
+      function weightedOrder(candidates, weights) {
+        const pool = candidates.slice();
+        const result = [];
+        while (pool.length > 0) {
+          let total = 0;
+          for (let i = 0; i < pool.length; i++) {
+            const w = weights[pool[i]];
+            total += w > 0 ? w : 1;
+          }
+          let r = Math.random() * total;
+          let pickIdx = 0;
+          for (let i = 0; i < pool.length; i++) {
+            const w = weights[pool[i]];
+            r -= w > 0 ? w : 1;
+            if (r <= 0) { pickIdx = i; break; }
+          }
+          result.push(pool.splice(pickIdx, 1)[0]);
+        }
+        return result;
+      }
+
+      function solveCompleteAssignment(tables, remainingLeaders, remainingEmployees, config) {
+        const hasLeaders = config.leaders.length > 0;
+        const empStartIdx = hasLeaders ? 1 : 0;
+        const leaderMap = {};
+        config.leaders.forEach((l) => { leaderMap[l.name] = l; });
+
+        const allPeople = [];
+        const personSet = new Set();
+        config.leaders.forEach((l) => {
+          if (!personSet.has(l.name)) { personSet.add(l.name); allPeople.push(l.name); }
+        });
+        config.employees.forEach((e) => {
+          if (!personSet.has(e)) { personSet.add(e); allPeople.push(e); }
+        });
+
+        const parent = {};
+        allPeople.forEach((p) => { parent[p] = p; });
+        const find = (x) => {
+          while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+          return x;
+        };
+        const union = (a, b) => {
+          const ra = find(a);
+          const rb = find(b);
+          if (ra !== rb) parent[rb] = ra;
+        };
+
+        const samePairs = (config.rules && config.rules.sameTable) || [];
+        for (const [a, b] of samePairs) {
+          if (!personSet.has(a) || !personSet.has(b)) return null;
+          union(a, b);
+        }
+
+        const compMap = {};
+        allPeople.forEach((name) => {
+          const root = find(name);
+          if (!compMap[root]) {
+            compMap[root] = {
+              id: root, members: [], leadersInGroup: [], employeesInGroup: [],
+              unseatedLeaders: [], unseatedEmployees: [],
+              fixedTableIds: new Set(), avoidGroups: new Set(), assignedTable: -1
+            };
+          }
+          const g = compMap[root];
+          g.members.push(name);
+          if (leaderMap[name]) g.leadersInGroup.push(name);
+          else g.employeesInGroup.push(name);
+        });
+
+        const seatedTableByName = {};
+        const remLeaderSlots = tables.map((t) => (hasLeaders && !t.leader ? 1 : 0));
+        const remEmpSlots = tables.map((t) => {
+          let open = 0;
+          for (let s = empStartIdx; s < t.seats.length; s++) {
+            if (!t.seats[s].name) open++;
+          }
+          return open;
+        });
+
+        for (let ti = 0; ti < tables.length; ti++) {
+          for (const s of tables[ti].seats) {
+            if (s.name) {
+              if (!personSet.has(s.name)) return null;
+              seatedTableByName[s.name] = ti;
+              compMap[find(s.name)].fixedTableIds.add(ti);
+            }
+          }
+        }
+
+        const remLNames = new Set(remainingLeaders.map((l) => l.name));
+        const remENames = new Set(remainingEmployees);
+        Object.values(compMap).forEach((g) => {
+          g.leadersInGroup.forEach((n) => {
+            if (seatedTableByName[n] === undefined && remLNames.has(n)) g.unseatedLeaders.push(n);
+          });
+          g.employeesInGroup.forEach((n) => {
+            if (seatedTableByName[n] === undefined && remENames.has(n)) g.unseatedEmployees.push(n);
+          });
+        });
+
+        const pins = (config.rules && config.rules.pins) || [];
+        for (const p of pins) {
+          if (!personSet.has(p.name)) return null;
+          if (!Number.isInteger(p.tableId) || p.tableId < 0 || p.tableId >= tables.length) return null;
+          compMap[find(p.name)].fixedTableIds.add(p.tableId);
+        }
+
+        const avoidPairs = (config.rules && config.rules.avoidTable) || [];
+        for (const [a, b] of avoidPairs) {
+          if (!personSet.has(a) || !personSet.has(b)) return null;
+          const ra = find(a);
+          const rb = find(b);
+          if (ra === rb) return null;
+          compMap[ra].avoidGroups.add(rb);
+          compMap[rb].avoidGroups.add(ra);
+        }
+
+        const comps = Object.values(compMap);
+        for (const g of comps) {
+          if (g.leadersInGroup.length > 1) return null;
+          if (g.fixedTableIds.size > 1) return null;
+          if (g.fixedTableIds.size === 1) {
+            const fixedTid = Array.from(g.fixedTableIds)[0];
+            for (const mn of g.members) {
+              if (seatedTableByName[mn] !== undefined && seatedTableByName[mn] !== fixedTid) return null;
+            }
+            g.pinnedTable = fixedTid;
+          } else {
+            g.pinnedTable = -1;
+          }
+        }
+
+        const tableAvoidSets = Array.from({ length: tables.length }, () => new Set());
+        const toPlace = [];
+        for (const g of comps) {
+          if (g.unseatedLeaders.length === 0 && g.unseatedEmployees.length === 0) {
+            if (g.pinnedTable !== -1) {
+              g.assignedTable = g.pinnedTable;
+              if (tableAvoidSets[g.pinnedTable].has(g.id)) return null;
+              g.avoidGroups.forEach((otherId) => tableAvoidSets[g.pinnedTable].add(otherId));
+            }
+          } else {
+            toPlace.push(g);
+          }
+        }
+
+        toPlace.sort((a, b) => {
+          const ap = a.pinnedTable !== -1 ? 1 : 0;
+          const bp = b.pinnedTable !== -1 ? 1 : 0;
+          if (ap !== bp) return bp - ap;
+          const al = a.unseatedLeaders.length > 0 ? 1 : 0;
+          const bl = b.unseatedLeaders.length > 0 ? 1 : 0;
+          if (al !== bl) return bl - al;
+          const asz = a.unseatedEmployees.length + a.unseatedLeaders.length;
+          const bsz = b.unseatedEmployees.length + b.unseatedLeaders.length;
+          if (asz !== bsz) return bsz - asz;
+          return b.avoidGroups.size - a.avoidGroups.size;
+        });
+
+        const tableIds = tables.map((t) => t.id);
+        let nodes = 0;
+
+        function backtrack(idx) {
+          if (idx === toPlace.length) return true;
+          if (++nodes > 6000) return false;
+          const g = toPlace[idx];
+          const needL = g.unseatedLeaders.length;
+          const needE = g.unseatedEmployees.length;
+          let candidates;
+          if (g.pinnedTable !== -1) {
+            candidates = [g.pinnedTable];
+          } else {
+            const valid = tableIds.filter((tid) =>
+              remLeaderSlots[tid] >= needL && remEmpSlots[tid] >= needE && !tableAvoidSets[tid].has(g.id)
+            );
+            if (valid.length === 0) return false;
+            candidates = needE > 0 ? weightedOrder(valid, remEmpSlots) : shuffleArray(valid);
+          }
+          for (const tid of candidates) {
+            if (remLeaderSlots[tid] < needL || remEmpSlots[tid] < needE || tableAvoidSets[tid].has(g.id)) continue;
+            const added = [];
+            g.avoidGroups.forEach((otherId) => {
+              if (!tableAvoidSets[tid].has(otherId)) {
+                tableAvoidSets[tid].add(otherId);
+                added.push(otherId);
+              }
+            });
+            g.assignedTable = tid;
+            remLeaderSlots[tid] -= needL;
+            remEmpSlots[tid] -= needE;
+            if (backtrack(idx + 1)) return true;
+            remLeaderSlots[tid] += needL;
+            remEmpSlots[tid] += needE;
+            g.assignedTable = -1;
+            added.forEach((otherId) => tableAvoidSets[tid].delete(otherId));
+          }
+          return false;
+        }
+
+        if (!backtrack(0)) return null;
+
+        const tableByName = {};
+        const leaderByTable = {};
+        comps.forEach((g) => {
+          if (g.assignedTable === -1) return;
+          g.members.forEach((n) => {
+            tableByName[n] = g.assignedTable;
+            if (leaderMap[n]) leaderByTable[g.assignedTable] = leaderMap[n];
+          });
+        });
+        tables.forEach((t, tid) => {
+          if (t.leader) {
+            leaderByTable[tid] = t.leader;
+            tableByName[t.leader.name] = tid;
+          }
+        });
+        return { tableByName, leaderByTable };
+      }
+
+      function validateConfig(rawConfig) {
+        const cfg = cloneConfig(rawConfig);
+        if (!cfg.title.trim()) return { ok: false, error: '活动标题不能为空。' };
+        if (cfg.tables.length < 1 || cfg.tables.length > 6) return { ok: false, error: '桌数必须在 1 到 6 桌之间。' };
+        const tLabels = new Set();
+        for (let i = 0; i < cfg.tables.length; i++) {
+          const t = cfg.tables[i];
+          if (!t.label) return { ok: false, error: `第 ${i + 1} 桌名称不能为空。` };
+          if (tLabels.has(t.label)) return { ok: false, error: `桌名「${t.label}」重复，请修改为唯一名称。` };
+          tLabels.add(t.label);
+          if (!Number.isInteger(t.seatCount) || t.seatCount < 2 || t.seatCount > 12) {
+            return { ok: false, error: `「${t.label}」座位数必须在 2 到 12 之间。` };
+          }
+        }
+        const names = new Set();
+        for (const l of cfg.leaders) {
+          if (!l.name) return { ok: false, error: '领导名单存在空名称。' };
+          if (names.has(l.name)) return { ok: false, error: `名单存在重复姓名「${l.name}」。` };
+          names.add(l.name);
+        }
+        for (const e of cfg.employees) {
+          if (!e) return { ok: false, error: '员工名单存在空名称。' };
+          if (names.has(e)) return { ok: false, error: `名单存在重复姓名「${e}」。` };
+          names.add(e);
+        }
+        if (names.size === 0) return { ok: false, error: '名单不能为空。' };
+        if (cfg.leaders.length > cfg.tables.length) {
+          return { ok: false, error: `领导人数（${cfg.leaders.length} 人）不能超过总桌数（${cfg.tables.length} 桌）。` };
+        }
+        const hasLeaders = cfg.leaders.length > 0;
+        const empCap = cfg.tables.reduce((s, t) => s + (t.seatCount - (hasLeaders ? 1 : 0)), 0);
+        if (cfg.employees.length > empCap) {
+          return { ok: false, error: `员工人数（${cfg.employees.length} 人）超过可用员工席位（${empCap} 席）。` };
+        }
+        for (const p of cfg.rules.pins) {
+          if (!names.has(p.name)) return { ok: false, error: `固定桌次中的「${p.name}」不在名单中。` };
+          if (!Number.isInteger(p.tableId) || p.tableId < 0 || p.tableId >= cfg.tables.length) {
+            return { ok: false, error: `固定桌次目标桌号无效（${p.name}）。` };
+          }
+        }
+        for (const [a, b] of cfg.rules.sameTable) {
+          if (!names.has(a) || !names.has(b)) return { ok: false, error: `同桌规则「${a}/${b}」包含未知姓名。` };
+          if (a === b) return { ok: false, error: `同桌规则不能选择同一人（${a}）。` };
+        }
+        for (const [a, b] of cfg.rules.avoidTable) {
+          if (!names.has(a) || !names.has(b)) return { ok: false, error: `避开规则「${a}/${b}」包含未知姓名。` };
+          if (a === b) return { ok: false, error: `避开规则不能选择同一人（${a}）。` };
+        }
+        const sol = solveCompleteAssignment(buildInitialTables(cfg), cfg.leaders, cfg.employees, cfg);
+        if (!sol) {
+          return { ok: false, error: '当前约束规则无法同时满足（例如：两位领导同桌、同一组固定不同桌、同桌与避开冲突等），请调整后再保存。' };
+        }
+        return { ok: true };
+      }
+
+      function pickRand(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function pickNextDraw(drawState) {
+        const cfg = drawState.config;
+        const tables = drawState.tables;
+        const hasLeaders = cfg.leaders.length > 0;
+        const empStartIdx = hasLeaders ? 1 : 0;
+        const isLeaderPhase = drawState.phase === 'leader';
+        const mode = cfg.drawMode === 'random' ? 'random' : 'sequential';
+        const sol = solveCompleteAssignment(tables, drawState.remainingLeaders, drawState.remainingEmployees, cfg);
+
+        let ruleFallback = false;
+        let person = null;
+        let targetTable = null;
+        let targetSeatIdx = 0;
+
+        if (isLeaderPhase) {
+          if (sol) {
+            if (mode === 'sequential') {
+              targetTable = tables.filter((t) => !t.leader).find((t) => {
+                const c = sol.leaderByTable[t.id];
+                return c && drawState.remainingLeaders.some((rl) => rl.name === c.name);
+              });
+              if (targetTable) {
+                person = drawState.remainingLeaders.find((rl) => rl.name === sol.leaderByTable[targetTable.id].name);
+              }
+            } else {
+              person = pickRand(drawState.remainingLeaders);
+              targetTable = tables[sol.tableByName[person.name]];
+            }
+          }
+          if (!person || !targetTable) {
+            ruleFallback = sol === null;
+            const openT = tables.filter((t) => !t.leader);
+            targetTable = mode === 'sequential' ? openT[0] : pickRand(openT);
+            person = pickRand(drawState.remainingLeaders);
+          }
+          return { isLeaderPhase: true, person: { ...person }, displayLabel: person.name, targetTableId: targetTable.id, targetSeatIdx: 0, ruleFallback };
+        }
+
+        if (sol) {
+          if (mode === 'sequential') {
+            for (const t of tables) {
+              const idx = t.seats.findIndex((s, i) => i >= empStartIdx && !s.name);
+              if (idx === -1) continue;
+              const assigned = drawState.remainingEmployees.filter((e) => sol.tableByName[e] === t.id);
+              if (assigned.length > 0) {
+                targetTable = t;
+                targetSeatIdx = idx;
+                person = pickRand(assigned);
+                break;
+              }
+            }
+          } else {
+            person = pickRand(drawState.remainingEmployees);
+            targetTable = tables[sol.tableByName[person]];
+            if (targetTable) {
+              const opens = [];
+              for (let i = empStartIdx; i < targetTable.seats.length; i++) {
+                if (!targetTable.seats[i].name) opens.push(i);
+              }
+              if (opens.length) targetSeatIdx = pickRand(opens);
+              else targetTable = null;
+            }
+          }
+        }
+        if (!person || !targetTable) {
+          ruleFallback = sol === null;
+          if (mode === 'sequential') {
+            for (const t of tables) {
+              const idx = t.seats.findIndex((s, i) => i >= empStartIdx && !s.name);
+              if (idx !== -1) { targetTable = t; targetSeatIdx = idx; break; }
+            }
+          } else {
+            const pairs = [];
+            tables.forEach((t) => t.seats.forEach((s, i) => { if (i >= empStartIdx && !s.name) pairs.push({ t, i }); }));
+            const ch = pickRand(pairs);
+            targetTable = ch.t;
+            targetSeatIdx = ch.i;
+          }
+          person = pickRand(drawState.remainingEmployees);
+        }
+        return { isLeaderPhase: false, person, displayLabel: person, targetTableId: targetTable.id, targetSeatIdx, ruleFallback };
+      }
+
+      function getPersonRuleTags(config, name) {
+        const tags = [];
+        const rules = (config && config.rules) || {};
+        (rules.pins || []).forEach((p) => {
+          if (p.name === name) tags.push('固定' + (config.tables[p.tableId] ? config.tables[p.tableId].label : (p.tableId + 1) + '桌'));
+        });
+        (rules.sameTable || []).forEach(([a, b]) => {
+          if (a === name) tags.push('同桌:' + b);
+          else if (b === name) tags.push('同桌:' + a);
+        });
+        (rules.avoidTable || []).forEach(([a, b]) => {
+          if (a === name) tags.push('避开:' + b);
+          else if (b === name) tags.push('避开:' + a);
+        });
+        return tags;
+      }
+
+      function getActiveTableId(drawState) {
+        if (!drawState || drawState.phase === 'done' || drawState.config.drawMode === 'random') return -1;
+        if (drawState.phase === 'leader') {
+          const t = drawState.tables.find((tb) => !tb.leader);
+          return t ? t.id : -1;
+        }
+        const empStartIdx = drawState.config.leaders.length > 0 ? 1 : 0;
+        const t = drawState.tables.find((tb) => tb.seats.some((s, i) => i >= empStartIdx && !s.name));
+        return t ? t.id : -1;
+      }
+
+      function buildSummaryText(drawState) {
+        const hasLeaders = drawState.config.leaders.length > 0;
+        const empStartIdx = hasLeaders ? 1 : 0;
+        const lines = ['【' + drawState.config.title + ' · 分桌结果】'];
+        drawState.tables.forEach((t) => {
+          const title = t.leader ? t.leader.tableTitle : (hasLeaders ? t.label + '（待定领导）' : t.label);
+          const emps = t.seats.slice(empStartIdx).map((s) => s.name).filter(Boolean);
+          lines.push('');
+          lines.push('▸ ' + title + '（' + t.filledCount + '/' + t.seatCount + '人）');
+          if (hasLeaders && t.leader) lines.push('  主位：' + t.leader.name);
+          lines.push('  坐席：' + (emps.length ? emps.join('、') : '待抽取'));
+        });
+        return lines.join('\n');
+      }
+
+      // ============================================================
+      // 2. Web Audio & Haptics Synthesizer
+      // ============================================================
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) {
+            try { audioCtx = new Ctx(); } catch (e) { audioCtx = null; }
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, vol, type, delay) {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + (delay || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol || 0.08, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      }
+
+      function vibrate(ms) {
+        try {
+          if (drawState.config.vibrateEnabled && navigator.vibrate) navigator.vibrate(ms);
+        } catch (e) {}
+      }
+
+      const Sound = {
+        tick(step) {
+          if (!drawState.config.soundEnabled) return;
+          const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
+          playTone(notes[(step || 0) % notes.length], 0.055, 0.045, 'triangle', 0);
+        },
+        whoosh() {
+          if (!drawState.config.soundEnabled) return;
+          playTone(392, 0.14, 0.05, 'sine', 0);
+          playTone(587.33, 0.18, 0.045, 'triangle', 0.06);
+        },
+        land(isLeader) {
+          if (drawState.config.soundEnabled) {
+            if (isLeader) {
+              playTone(523.25, 0.24, 0.08, 'triangle', 0);
+              playTone(659.25, 0.28, 0.08, 'triangle', 0.07);
+              playTone(783.99, 0.36, 0.09, 'sine', 0.14);
+            } else {
+              playTone(659.25, 0.18, 0.065, 'triangle', 0);
+              playTone(880.0, 0.22, 0.06, 'sine', 0.05);
+            }
+          }
+          vibrate(isLeader ? 36 : 18);
+        },
+        fanfare() {
+          if (drawState.config.soundEnabled) {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => playTone(f, 0.44, 0.08, 'triangle', idx * 0.085));
+          }
+          vibrate(50);
+        },
+        swap() {
+          if (drawState.config.soundEnabled) {
+            playTone(440, 0.11, 0.055, 'sine', 0);
+            playTone(659.25, 0.14, 0.06, 'triangle', 0.06);
+          }
+          vibrate(20);
+        },
+        undo() {
+          if (drawState.config.soundEnabled) {
+            playTone(587.33, 0.11, 0.05, 'sine', 0);
+            playTone(440, 0.14, 0.045, 'sine', 0.06);
+          }
+          vibrate(15);
+        }
+      };
+
+      // ============================================================
+      // 3. App State & Persistence
+      // ============================================================
+      let activeView = 'home'; // 'home' | 'draw' | 'quiz'
+      let drawState = createInitialDrawState(DEFAULT_CONFIG);
+      let quizState = createInitialQuizState(DEFAULT_QUIZ_QUESTIONS);
+      let isAnimating = false;
+      let autoMode = false;
+      let drawRunId = 0;
+      let activeTimers = new Set();
+      let activeFlyAnim = null;
+      let selectedSeat = null; // { tableId, seatIdx }
+      let openQuizId = null;
+      let editQuizIdx = 0;
+      let settingsTab = 'roster';
+      let settingsDraft = null;
+      let pendingTempOptIdx = -1;
+
+      function scheduleTimeout(fn, ms) {
+        const id = setTimeout(() => {
+          activeTimers.delete(id);
+          fn();
+        }, ms);
+        activeTimers.add(id);
+        return id;
+      }
+
+      function sleep(ms, runId) {
+        return new Promise((resolve) => {
+          scheduleTimeout(() => resolve(runId === drawRunId), ms);
+        });
+      }
+
+      function cancelRunningDraw() {
+        drawRunId++;
+        autoMode = false;
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers.clear();
+        if (activeFlyAnim) {
+          try { activeFlyAnim.cancel(); } catch (e) {}
+          activeFlyAnim = null;
+        }
+        document.querySelectorAll('.fly-badge, .spark').forEach((el) => el.remove());
+        document.querySelectorAll('.quiz-card.rolling').forEach((el) => el.classList.remove('rolling'));
+        isAnimating = false;
+      }
+
+      function persistAll() {
+        try {
+          const payload = {
+            version: 2,
+            savedAt: Date.now(),
+            draw: {
+              config: cloneConfig(drawState.config),
+              tables: drawState.tables.map((t) => ({
+                id: t.id, label: t.label, seatCount: t.seatCount,
+                leader: t.leader ? { ...t.leader } : null,
+                filledCount: t.filledCount,
+                seats: t.seats.map((s) => ({ x: s.x, y: s.y, name: s.name || '' }))
+              })),
+              remainingLeaders: drawState.remainingLeaders.map((l) => ({ ...l })),
+              remainingEmployees: [...drawState.remainingEmployees],
+              phase: drawState.phase,
+              history: (drawState.history || []).slice(-100)
+            },
+            quiz: quizState
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+
+      function loadPersisted() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.version !== 2 || !parsed.draw) return false;
+          const d = parsed.draw;
+          if (!d.config || !validateConfig(d.config).ok) return false;
+          const cfg = cloneConfig(d.config);
+          if (!Array.isArray(d.tables) || d.tables.length !== cfg.tables.length) return false;
+          const tables = cfg.tables.map((cfgT, i) => {
+            const srcT = d.tables[i];
+            if (!srcT || !Array.isArray(srcT.seats) || srcT.seats.length !== cfgT.seatCount) throw new Error('bad');
+            const coords = computeSeatCoords(cfgT.seatCount);
+            const seats = coords.map((c, si) => ({
+              x: c.x, y: c.y, name: srcT.seats[si] && typeof srcT.seats[si].name === 'string' ? srcT.seats[si].name : ''
+            }));
+            const leaderObj = srcT.leader && srcT.leader.name
+              ? (cfg.leaders.find((l) => l.name === srcT.leader.name) || null)
+              : null;
+            return {
+              id: i, label: cfgT.label, seatCount: cfgT.seatCount,
+              leader: leaderObj ? { ...leaderObj } : null,
+              filledCount: seats.filter((s) => Boolean(s.name)).length,
+              seats
+            };
+          });
+          const remL = (d.remainingLeaders || [])
+            .map((rl) => cfg.leaders.find((l) => l.name === (rl && rl.name)))
+            .filter(Boolean).map((l) => ({ ...l }));
+          const empSet = new Set(cfg.employees);
+          const remE = (d.remainingEmployees || []).filter((e) => typeof e === 'string' && empSet.has(e));
+          drawState = {
+            config: cfg, tables,
+            remainingLeaders: remL,
+            remainingEmployees: remE,
+            phase: computePhase(remL, remE),
+            history: Array.isArray(d.history) ? d.history.filter((h) => h && (h.type === 'draw' || h.type === 'swap')) : []
+          };
+          quizState = normalizeQuizState(parsed.quiz);
+          const filledTotal = tables.reduce((s, t) => s + t.filledCount, 0);
+          return filledTotal > 0 || quizState.revealedIds.length > 0;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // ============================================================
+      // 4. DOM References & Helpers
+      // ============================================================
+      const elApp = document.getElementById('app-root');
+      const elToast = document.getElementById('toast');
+      const elStage = document.getElementById('stage');
+      const elQuizBoard = document.getElementById('quiz-board');
       const elModalMask = document.getElementById('modal-mask');
       const elModalTitle = document.getElementById('modal-title');
       const elModalBody = document.getElementById('modal-body');
       const elModalFoot = document.getElementById('modal-foot');
-      const elToast = document.getElementById('toast');
+      const elQuizModalMask = document.getElementById('quiz-modal-mask');
+      const elQuizEditMask = document.getElementById('quiz-edit-mask');
+      const elSettingsMask = document.getElementById('settings-mask');
 
       function showToast(msg) {
         elToast.textContent = msg;
         elToast.classList.add('show');
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => elToast.classList.remove('show'), 1800);
+        showToast._t = setTimeout(() => elToast.classList.remove('show'), 2100);
       }
 
-      function renderTables() {
-        state.tables.forEach((table) => {
-          const wrap = document.getElementById('table-wrap-' + table.id);
-          const coords = getSeatCoords(table);
-          const filledCount = table.seats.filter(Boolean).length;
-
-          const disc = document.createElement('div');
-          disc.className = 'table-disc' + (table.leader ? ' has-leader' : '');
-          disc.id = 'table-disc-' + table.id;
-          disc.innerHTML =
-            '<div class="table-no">' + table.label + '</div>' +
-            '<div class="table-title">' + (table.leader ? table.leader.tableTitle : '待抽领导') + '</div>' +
-            '<div class="table-count">' + filledCount + '/' + table.seatCount + ' 人</div>';
-
-          wrap.innerHTML = '';
-          wrap.appendChild(disc);
-
-          table.seats.forEach((occupant, sIdx) => {
-            const seat = document.createElement('div');
-            seat.id = 'seat-' + table.id + '-' + sIdx;
-            const isLeaderSeat = sIdx === 0;
-            seat.className =
-              'seat ' +
-              (occupant ? 'filled' : 'empty') +
-              (isLeaderSeat ? ' leader-seat' : '');
-            seat.style.left = coords[sIdx].x.toFixed(2) + '%';
-            seat.style.top = coords[sIdx].y.toFixed(2) + '%';
-            seat.textContent = occupant ? occupant.shortName || occupant.name || occupant : (isLeaderSeat ? '主位' : sIdx);
-            wrap.appendChild(seat);
-          });
-        });
-      }
-
-      function updateStatusUI() {
-        const leadersDone = LEADERS.length - state.remainingLeaders.length;
-        const empDone = EMPLOYEES.length - state.remainingEmployees.length;
-
-        if (state.phase === 'leader') {
-          const nextTable = state.tables.find((t) => !t.leader) || state.tables[0];
-          elPhasePill.classList.remove('done');
-          elPhaseText.textContent = '第一阶段：领导抽签 ' + leadersDone + '/' + LEADERS.length;
-          elBtnDraw.textContent = '抽取' + nextTable.label + '领导';
-          elBtnDraw.classList.remove('done');
-          elBtnDraw.disabled = state.isAnimating;
-          elBtnAuto.disabled = false;
-          elHint.textContent = '待抽领导：' + state.remainingLeaders.map((l) => l.name).join('、');
-        } else if (state.phase === 'employee') {
-          const nextTable = state.tables.find((t) => t.seats.some((s, i) => i >= 1 && !s)) || state.tables[0];
-          elPhasePill.classList.remove('done');
-          elPhaseText.textContent = '第二阶段：员工抽签 ' + empDone + '/' + EMPLOYEES.length;
-          elBtnDraw.textContent = '抽取' + nextTable.label + '员工（剩 ' + state.remainingEmployees.length + ' 人）';
-          elBtnDraw.classList.remove('done');
-          elBtnDraw.disabled = state.isAnimating;
-          elBtnAuto.disabled = false;
-          const preview = state.remainingEmployees.slice(0, 6).join('、');
-          elHint.textContent =
-            '待抽员工：' + preview + (state.remainingEmployees.length > 6 ? ' 等 ' + state.remainingEmployees.length + ' 人' : '');
-        } else {
-          elPhasePill.classList.add('done');
-          elPhaseText.textContent = '抽签完成 · 共 26 人已全部落座';
-          elBtnDraw.textContent = '全部抽签完成（点击看总览）';
-          elBtnDraw.classList.add('done');
-          elBtnDraw.disabled = false;
-          elBtnAuto.disabled = true;
-          stopAuto();
-          elHint.textContent = '可点击右上角「总览」复制结果发送到微信群';
-        }
-        elBtnAuto.textContent = state.autoMode ? '暂停连抽' : '自动连抽';
-        elBtnAuto.classList.toggle('active', state.autoMode);
-      }
-
-      function sleep(ms) {
-        return new Promise((r) => setTimeout(r, ms));
-      }
-
-      function pickRandom(arr) {
-        const idx = Math.floor(Math.random() * arr.length);
-        return { item: arr[idx], idx };
-      }
-
-      // Create spark particle burst at target screen coordinates
-      function burstSparks(cx, cy, count = 12) {
-        for (let i = 0; i < count; i++) {
+      function burstSparks(cx, cy, count) {
+        const n = count || 12;
+        for (let i = 0; i < n; i++) {
           const spark = document.createElement('div');
           spark.className = 'spark';
           spark.style.left = cx + 'px';
           spark.style.top = cy + 'px';
           document.body.appendChild(spark);
-
-          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-          const dist = 24 + Math.random() * 34;
+          const angle = (Math.PI * 2 * i) / n + Math.random() * 0.4;
+          const dist = 26 + Math.random() * 38;
           const tx = Math.cos(angle) * dist;
           const ty = Math.sin(angle) * dist;
-
           const anim = spark.animate(
             [
               { transform: 'translate(-50%, -50%) scale(1.2)', opacity: 1 },
@@ -957,17 +2760,305 @@
         }
       }
 
-      // Animate glowing name badge flying from reveal card to exact seat coordinates
-      function flyNameToTarget(label, fromEl, toEl, isLeader) {
+      function switchView(view) {
+        cancelRunningDraw();
+        selectedSeat = null;
+        activeView = view;
+        document.getElementById('view-home').classList.toggle('active', view === 'home');
+        document.getElementById('view-draw').classList.toggle('active', view === 'draw');
+        document.getElementById('view-quiz').classList.toggle('active', view === 'quiz');
+        elApp.classList.toggle('home-active', view === 'home');
+        elApp.classList.toggle('quiz-active', view === 'quiz');
+        syncHeaderMeta();
+        if (view === 'draw') {
+          renderTables();
+          updateDrawUI();
+        } else if (view === 'quiz') {
+          renderQuizBoard();
+        } else {
+          renderHome();
+        }
+      }
+
+      function syncHeaderMeta() {
+        const cfg = drawState.config;
+        document.getElementById('home-subtitle').textContent = cfg.subtitle || 'CITIC BANK · 南七支行';
+        document.getElementById('draw-subtitle').textContent = cfg.subtitle || 'CITIC BANK · 南七支行';
+        document.getElementById('draw-title').textContent = cfg.title;
+        document.getElementById('btn-sound').textContent = cfg.soundEnabled ? '🔊' : '🔇';
+        document.getElementById('btn-quiz-sound').textContent = cfg.soundEnabled ? '🔊' : '🔇';
+        document.getElementById('home-btn-sound').textContent = cfg.soundEnabled ? '🔊 音效开' : '🔇 音效关';
+        const isBig = document.body.classList.contains('big-screen');
+        document.getElementById('btn-bigscreen').classList.toggle('active', isBig);
+        document.getElementById('btn-quiz-bigscreen').classList.toggle('active', isBig);
+        document.getElementById('home-btn-bigscreen').classList.toggle('active', isBig);
+      }
+
+      function renderHome() {
+        const cfg = drawState.config;
+        const totalPeople = cfg.leaders.length + cfg.employees.length;
+        const filled = drawState.tables.reduce((s, t) => s + t.filledCount, 0);
+        const drawBadge = document.getElementById('home-draw-badge');
+        drawBadge.textContent = filled >= totalPeople && totalPeople > 0 ? '已完成 ' + filled + '/' + totalPeople : '进度 ' + filled + '/' + totalPeople;
+        drawBadge.classList.toggle('done', filled >= totalPeople && totalPeople > 0);
+
+        const qTotal = quizState.questions.length;
+        const qDone = quizState.revealedIds.length;
+        const quizBadge = document.getElementById('home-quiz-badge');
+        quizBadge.textContent = qDone >= qTotal ? '全部已公开 ' + qDone + '/' + qTotal : '已公开 ' + qDone + '/' + qTotal;
+        quizBadge.classList.toggle('done', qDone >= qTotal);
+      }
+
+      function toggleSound() {
+        drawState.config.soundEnabled = !drawState.config.soundEnabled;
+        persistAll();
+        syncHeaderMeta();
+        showToast(drawState.config.soundEnabled ? '音效已开启' : '音效已静音');
+      }
+
+      function toggleBigScreen(forceState) {
+        const next = typeof forceState === 'boolean' ? forceState : !document.body.classList.contains('big-screen');
+        document.body.classList.toggle('big-screen', next);
+        syncHeaderMeta();
+        if (activeView === 'draw') renderTables();
+        if (next) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      // ============================================================
+      // 5. Seat Draw View & Animation
+      // ============================================================
+      function computeTableSizePx() {
+        const count = drawState.tables.length;
+        const isBig = document.body.classList.contains('big-screen');
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (isBig) {
+          if (count <= 3) return Math.min(Math.floor((vw - 120) / count), Math.floor(vh * 0.56), 360);
+          return Math.min(Math.floor((vw - 140) / 3), Math.floor(vh * 0.34), 270);
+        }
+        const stageW = Math.min(vw - 20, 540);
+        if (count === 1) return Math.min(stageW * 0.86, 300);
+        if (count === 2 || count === 3 || count === 4) return Math.min(Math.floor((stageW - 14) / 2), 232);
+        return Math.min(Math.floor((stageW - 20) / 3), 178);
+      }
+
+      function getTableRowGroups() {
+        const tables = drawState.tables;
+        const isBig = document.body.classList.contains('big-screen');
+        const n = tables.length;
+        if (isBig && n <= 3) return [tables];
+        if (n === 1) return [tables];
+        if (n === 2) return [tables];
+        if (n === 3) return [[tables[0]], [tables[1], tables[2]]];
+        if (n === 4) return [[tables[0], tables[1]], [tables[2], tables[3]]];
+        if (n === 5) return [[tables[0], tables[1]], [tables[2], tables[3], tables[4]]];
+        return [[tables[0], tables[1], tables[2]], [tables[3], tables[4], tables[5]]];
+      }
+
+      function renderTables() {
+        const hasLeaders = drawState.config.leaders.length > 0;
+        const activeTid = getActiveTableId(drawState);
+        const sizePx = computeTableSizePx();
+        document.documentElement.style.setProperty('--table-size', sizePx + 'px');
+
+        const rows = getTableRowGroups();
+        elStage.innerHTML = '';
+
+        rows.forEach((rowTables) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'table-row';
+          rowTables.forEach((table) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'table-wrap' + (table.seatCount >= 10 ? ' dense' : '');
+            wrap.id = 'table-wrap-' + table.id;
+
+            const disc = document.createElement('div');
+            disc.className =
+              'table-disc' +
+              (table.leader ? ' has-leader' : '') +
+              (table.id === activeTid ? ' active-target' : '');
+            disc.id = 'table-disc-' + table.id;
+            const titleText = table.leader ? table.leader.tableTitle : (hasLeaders ? '待抽领导' : table.label);
+            disc.innerHTML =
+              '<div class="table-no">' + escapeHtml(table.label) + '</div>' +
+              '<div class="table-title">' + escapeHtml(titleText) + '</div>' +
+              '<div class="table-count">' + table.filledCount + '/' + table.seatCount + ' 人</div>';
+            wrap.appendChild(disc);
+
+            table.seats.forEach((seatObj, sIdx) => {
+              const seat = document.createElement('div');
+              seat.id = 'seat-' + table.id + '-' + sIdx;
+              const isLeaderSeat = hasLeaders && sIdx === 0;
+              const isSel = selectedSeat && selectedSeat.tableId === table.id && selectedSeat.seatIdx === sIdx;
+              seat.className =
+                'seat ' +
+                (seatObj.name ? 'filled' : 'empty') +
+                (isLeaderSeat ? ' leader-seat' : '') +
+                (isSel ? ' swap-selected' : '');
+              seat.style.left = seatObj.x + '%';
+              seat.style.top = seatObj.y + '%';
+              seat.textContent = seatObj.name ? seatObj.name : (isLeaderSeat ? '主位' : String(sIdx));
+              seat.addEventListener('click', () => handleSeatClick(table.id, sIdx));
+              wrap.appendChild(seat);
+            });
+
+            rowEl.appendChild(wrap);
+          });
+          elStage.appendChild(rowEl);
+        });
+      }
+
+      function updateDrawUI() {
+        const cfg = drawState.config;
+        const leadersDone = cfg.leaders.length - drawState.remainingLeaders.length;
+        const empDone = cfg.employees.length - drawState.remainingEmployees.length;
+        const totalPeople = cfg.leaders.length + cfg.employees.length;
+        const elPhasePill = document.getElementById('phase-pill');
+        const elPhaseText = document.getElementById('phase-text');
+        const elBtnDraw = document.getElementById('btn-draw');
+        const elBtnAuto = document.getElementById('btn-auto');
+        const elBtnUndo = document.getElementById('btn-undo');
+        const elHint = document.getElementById('remaining-hint');
+
+        elBtnUndo.disabled = drawState.history.length === 0;
+
+        if (drawState.phase === 'leader') {
+          const nextT = cfg.drawMode === 'sequential' ? (drawState.tables.find((t) => !t.leader) || drawState.tables[0]) : null;
+          elPhasePill.classList.remove('done');
+          elPhaseText.textContent = '领导抽签 ' + leadersDone + '/' + cfg.leaders.length;
+          elBtnDraw.textContent = nextT ? ('抽取' + nextT.label + '领导') : '随机抽取领导';
+          elBtnDraw.classList.remove('done');
+          elBtnDraw.disabled = isAnimating;
+          elBtnAuto.disabled = false;
+          elHint.textContent = '待抽领导：' + drawState.remainingLeaders.map((l) => l.name).join('、');
+        } else if (drawState.phase === 'employee') {
+          const empStart = cfg.leaders.length > 0 ? 1 : 0;
+          const nextT = cfg.drawMode === 'sequential'
+            ? (drawState.tables.find((t) => t.seats.some((s, i) => i >= empStart && !s.name)) || drawState.tables[0])
+            : null;
+          elPhasePill.classList.remove('done');
+          elPhaseText.textContent = '员工抽签 ' + empDone + '/' + cfg.employees.length;
+          elBtnDraw.textContent = (nextT ? ('抽取' + nextT.label + '员工') : '随机抽取员工') + '（剩 ' + drawState.remainingEmployees.length + ' 人）';
+          elBtnDraw.classList.remove('done');
+          elBtnDraw.disabled = isAnimating;
+          elBtnAuto.disabled = false;
+          const preview = drawState.remainingEmployees.slice(0, 6).join('、');
+          elHint.textContent = '待抽员工：' + preview + (drawState.remainingEmployees.length > 6 ? ' 等 ' + drawState.remainingEmployees.length + ' 人' : '') + ' · 点击座位可换座';
+        } else {
+          elPhasePill.classList.add('done');
+          elPhaseText.textContent = '已完成 · 共 ' + totalPeople + ' 人落座';
+          elBtnDraw.textContent = '全部抽签完成（看总览/海报）';
+          elBtnDraw.classList.add('done');
+          elBtnDraw.disabled = false;
+          elBtnAuto.disabled = true;
+          autoMode = false;
+          elHint.textContent = '可点击「总览」复制微信群文字或导出分桌海报 · 点击座位仍可微调换座';
+        }
+
+        elBtnAuto.textContent = autoMode ? '暂停连抽' : '自动连抽';
+        elBtnAuto.classList.toggle('active', autoMode);
+
+        const banner = document.getElementById('swap-banner');
+        if (selectedSeat) {
+          const t = drawState.tables[selectedSeat.tableId];
+          const s = t && t.seats[selectedSeat.seatIdx];
+          const desc = s && s.name ? s.name : (selectedSeat.seatIdx === 0 && cfg.leaders.length > 0 ? t.label + '主位' : t.label + selectedSeat.seatIdx + '号空位');
+          document.getElementById('swap-banner-text').textContent = '换座模式：已选「' + desc + '」，点击目标座位互换';
+          banner.classList.add('show');
+        } else {
+          banner.classList.remove('show');
+        }
+      }
+
+      function handleSeatClick(tableId, seatIdx) {
+        if (isAnimating) {
+          showToast('抽签动画进行中，请稍候');
+          return;
+        }
+        const t = drawState.tables[tableId];
+        if (!t) return;
+        const hasLeaders = drawState.config.leaders.length > 0;
+        const clickedName = t.seats[seatIdx].name;
+
+        if (!selectedSeat) {
+          if (!clickedName) {
+            showToast('请先点击一个已落座的姓名，再点击目标座位互换');
+            return;
+          }
+          selectedSeat = { tableId, seatIdx };
+          renderTables();
+          updateDrawUI();
+          return;
+        }
+
+        if (selectedSeat.tableId === tableId && selectedSeat.seatIdx === seatIdx) {
+          selectedSeat = null;
+          renderTables();
+          updateDrawUI();
+          return;
+        }
+
+        const aIsL = hasLeaders && selectedSeat.seatIdx === 0;
+        const bIsL = hasLeaders && seatIdx === 0;
+        if (aIsL !== bIsL) {
+          showToast('领导主位仅可与领导主位互换，员工席位仅可与员工席位互换');
+          return;
+        }
+
+        const ta = drawState.tables[selectedSeat.tableId];
+        const tb = drawState.tables[tableId];
+        const nameA = ta.seats[selectedSeat.seatIdx].name;
+        const nameB = tb.seats[seatIdx].name;
+        if (!nameA && !nameB) {
+          showToast('两个空座位无需互换');
+          return;
+        }
+
+        // Perform swap
+        ta.seats[selectedSeat.seatIdx].name = nameB;
+        tb.seats[seatIdx].name = nameA;
+        if (hasLeaders && selectedSeat.seatIdx === 0 && seatIdx === 0) {
+          const tmpL = ta.leader;
+          ta.leader = tb.leader;
+          tb.leader = tmpL;
+        }
+        ta.filledCount = ta.seats.filter((s) => Boolean(s.name)).length;
+        tb.filledCount = tb.seats.filter((s) => Boolean(s.name)).length;
+        drawState.history.push({
+          type: 'swap',
+          a: { tableId: selectedSeat.tableId, seatIdx: selectedSeat.seatIdx },
+          b: { tableId, seatIdx }
+        });
+
+        selectedSeat = null;
+        persistAll();
+        Sound.swap();
+        renderTables();
+        updateDrawUI();
+        renderHome();
+
+        const landedEl = document.getElementById('seat-' + tableId + '-' + seatIdx);
+        if (landedEl) {
+          landedEl.classList.add('just-landed');
+          const r = landedEl.getBoundingClientRect();
+          burstSparks(r.left + r.width / 2, r.top + r.height / 2, 10);
+        }
+        showToast('已完成换座，可点击「撤销」恢复');
+      }
+
+      function flyNameToTarget(label, fromEl, toEl, isLeader, runId) {
         return new Promise((resolve) => {
+          if (!fromEl || !toEl || runId !== drawRunId) { resolve(false); return; }
           const fromRect = fromEl.getBoundingClientRect();
           const toRect = toEl.getBoundingClientRect();
           const startX = fromRect.left + fromRect.width / 2;
           const startY = fromRect.top + fromRect.height / 2;
           const endX = toRect.left + toRect.width / 2;
           const endY = toRect.top + toRect.height / 2;
-
-          // Curved midpoint lifted upward for dynamic arc effect
           const midX = (startX + endX) / 2 + (startX < endX ? -18 : 18);
           const midY = Math.min(startY, endY) - 48;
 
@@ -978,284 +3069,552 @@
           badge.style.top = startY + 'px';
           document.body.appendChild(badge);
 
-          const duration = state.autoMode ? 480 : 760;
+          Sound.whoosh();
+          const duration = autoMode ? 440 : 720;
           const anim = badge.animate(
             [
               { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 1, offset: 0 },
-              {
-                transform: `translate(calc(-50% + ${midX - startX}px), calc(-50% + ${midY - startY}px)) scale(1.38)`,
-                opacity: 1,
-                offset: 0.48
-              },
-              {
-                transform: `translate(calc(-50% + ${endX - startX}px), calc(-50% + ${endY - startY}px)) scale(0.86)`,
-                opacity: 0.96,
-                offset: 1
-              }
+              { transform: `translate(calc(-50% + ${midX - startX}px), calc(-50% + ${midY - startY}px)) scale(1.36)`, opacity: 1, offset: 0.48 },
+              { transform: `translate(calc(-50% + ${endX - startX}px), calc(-50% + ${endY - startY}px)) scale(0.86)`, opacity: 0.96, offset: 1 }
             ],
-            {
-              duration,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              fill: 'forwards'
-            }
+            { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
           );
+          activeFlyAnim = anim;
 
           anim.onfinish = () => {
+            if (activeFlyAnim === anim) activeFlyAnim = null;
             badge.remove();
+            if (runId !== drawRunId) { resolve(false); return; }
             burstSparks(endX, endY, isLeader ? 18 : 11);
-            resolve();
+            resolve(true);
+          };
+          anim.oncancel = () => {
+            badge.remove();
+            resolve(false);
           };
         });
       }
 
       async function performDraw() {
-        if (state.isAnimating) return;
-        if (state.phase === 'done') {
+        if (isAnimating) return;
+        if (drawState.phase === 'done') {
           openSummaryModal();
           return;
         }
+        selectedSeat = null;
+        isAnimating = true;
+        const runId = ++drawRunId;
+        updateDrawUI();
 
-        state.isAnimating = true;
-        updateStatusUI();
-
-        const isLeaderPhase = state.phase === 'leader';
-
-        // Pick winner & target seat
-        let person, displayLabel, targetTable, targetSeatIdx;
-
-        if (isLeaderPhase) {
-          targetTable = state.tables.find((t) => !t.leader);
-          if (targetTable.id === 0) {
-            person = state.remainingLeaders.find((l) => l.id === 'zhou') || pickRandom(state.remainingLeaders).item;
-          } else {
-            person = pickRandom(state.remainingLeaders).item;
-          }
-          displayLabel = person.name;
-          targetSeatIdx = 0;
-        } else {
-          const pickedEmp = pickRandom(state.remainingEmployees);
-          person = pickedEmp.item;
-          displayLabel = person;
-          for (const t of state.tables) {
-            const idx = t.seats.findIndex((s, i) => i >= 1 && !s);
-            if (idx !== -1) {
-              targetTable = t;
-              targetSeatIdx = idx;
-              break;
-            }
-          }
+        const picked = pickNextDraw(drawState);
+        if (picked.ruleFallback) {
+          showToast('当前手动换座导致部分约束冲突，已切换为自由空位抽取');
         }
-
-        // Brief rolling shuffle animation
+        const isLeaderPhase = picked.isLeaderPhase;
+        const targetTable = drawState.tables[picked.targetTableId];
         const poolNames = isLeaderPhase
-          ? state.remainingLeaders.map((l) => l.name)
-          : state.remainingEmployees;
+          ? drawState.remainingLeaders.map((l) => l.name)
+          : drawState.remainingEmployees;
+
+        const elRevealLabel = document.getElementById('reveal-label');
+        const elRevealName = document.getElementById('reveal-name');
+        const elRevealDest = document.getElementById('reveal-dest');
 
         elRevealLabel.textContent = isLeaderPhase ? '正在抽取领导主位…' : '正在抽取员工座位…';
         elRevealDest.textContent = '抽签中…';
         elRevealName.classList.add('rolling');
 
-        const rollCount = state.autoMode ? 4 : 8;
-        const rollInterval = state.autoMode ? 45 : 62;
+        const rollCount = autoMode ? 4 : 8;
+        const rollInterval = autoMode ? 45 : 62;
         for (let i = 0; i < rollCount; i++) {
-          const rand = poolNames[Math.floor(Math.random() * poolNames.length)];
-          elRevealName.textContent = rand;
-          await sleep(rollInterval);
+          elRevealName.textContent = poolNames[Math.floor(Math.random() * poolNames.length)];
+          Sound.tick(i);
+          const ok = await sleep(rollInterval, runId);
+          if (!ok) return;
         }
 
         elRevealName.classList.remove('rolling');
-        elRevealName.textContent = displayLabel;
-        const destTitle = isLeaderPhase
-          ? targetTable.label + ' · 主位'
-          : targetTable.leader.tableTitle + ' · ' + targetSeatIdx + '号位';
+        elRevealName.textContent = picked.displayLabel;
+        const seatLabel = isLeaderPhase
+          ? (targetTable.label + ' · 主位')
+          : ((targetTable.leader ? targetTable.leader.tableTitle : targetTable.label) + ' · ' + (drawState.config.leaders.length > 0 ? picked.targetSeatIdx : picked.targetSeatIdx + 1) + '号位');
         elRevealLabel.textContent = isLeaderPhase ? '领导就座' : '员工就座';
-        elRevealDest.textContent = '飞往 → ' + destTitle;
+        elRevealDest.textContent = '飞往 → ' + seatLabel;
 
-        // Highlight target seat before launch
-        const targetSeatEl = document.getElementById('seat-' + targetTable.id + '-' + targetSeatIdx);
+        const targetSeatEl = document.getElementById('seat-' + picked.targetTableId + '-' + picked.targetSeatIdx);
         if (targetSeatEl) targetSeatEl.classList.add('target-highlight');
 
-        await sleep(state.autoMode ? 90 : 180);
-
-        // Fly badge to exact seat coordinates
-        await flyNameToTarget(displayLabel, elRevealName, targetSeatEl, isLeaderPhase);
+        if (!(await sleep(autoMode ? 80 : 170, runId))) return;
+        if (!(await flyNameToTarget(picked.displayLabel, elRevealName, targetSeatEl, isLeaderPhase, runId))) return;
 
         // Commit state
         if (isLeaderPhase) {
-          targetTable.leader = person;
-          targetTable.seats[0] = person;
-          state.remainingLeaders = state.remainingLeaders.filter((l) => l.id !== person.id);
-          if (state.remainingLeaders.length === 0) {
-            state.phase = 'employee';
-          }
+          targetTable.leader = { ...picked.person };
+          targetTable.seats[0].name = picked.person.shortName || picked.person.name;
+          drawState.remainingLeaders = drawState.remainingLeaders.filter((l) => l.name !== picked.person.name);
+          drawState.history.push({ type: 'draw', isLeader: true, person: { ...picked.person }, tableId: targetTable.id, seatIdx: 0 });
         } else {
-          targetTable.seats[targetSeatIdx] = person;
-          const rmIdx = state.remainingEmployees.indexOf(person);
-          if (rmIdx > -1) state.remainingEmployees.splice(rmIdx, 1);
-          if (state.remainingEmployees.length === 0) {
-            state.phase = 'done';
-          }
+          targetTable.seats[picked.targetSeatIdx].name = picked.person;
+          const rmIdx = drawState.remainingEmployees.indexOf(picked.person);
+          if (rmIdx > -1) drawState.remainingEmployees.splice(rmIdx, 1);
+          drawState.history.push({ type: 'draw', isLeader: false, person: picked.person, tableId: targetTable.id, seatIdx: picked.targetSeatIdx });
         }
+        targetTable.filledCount = targetTable.seats.filter((s) => Boolean(s.name)).length;
+        drawState.phase = computePhase(drawState.remainingLeaders, drawState.remainingEmployees);
+        persistAll();
 
-        // Re-render and play landing effects
+        isAnimating = false;
+        Sound.land(isLeaderPhase);
         renderTables();
+        renderHome();
 
-        const landedSeat = document.getElementById('seat-' + targetTable.id + '-' + targetSeatIdx);
+        const landedSeat = document.getElementById('seat-' + picked.targetTableId + '-' + picked.targetSeatIdx);
         if (landedSeat) landedSeat.classList.add('just-landed');
 
         if (isLeaderPhase) {
-          const disc = document.getElementById('table-disc-' + targetTable.id);
+          const disc = document.getElementById('table-disc-' + picked.targetTableId);
           if (disc) disc.classList.add('flash');
-          elRevealDest.textContent = '已设为 ' + person.tableTitle;
-          if (state.phase === 'employee') {
-            showToast('领导座位已排定！开始员工抽签');
-          }
+          elRevealDest.textContent = '已设为 ' + picked.person.tableTitle;
+          if (drawState.phase === 'employee') showToast('领导座位已排定！开始员工抽签');
         }
 
-        state.isAnimating = false;
-        updateStatusUI();
+        updateDrawUI();
 
-        if (state.phase === 'done') {
+        if (drawState.phase === 'done') {
+          Sound.fanfare();
           launchConfetti();
           elRevealLabel.textContent = '全部落座完成';
           elRevealName.textContent = '祝各位抽签顺利！';
-          elRevealDest.textContent = '3 桌 · 26 人';
-          showToast('🎉 全部 26 位抽签完成！');
-        } else if (state.autoMode) {
-          state.autoTimer = setTimeout(performDraw, 180);
+          elRevealDest.textContent = drawState.tables.length + ' 桌 · ' + (drawState.config.leaders.length + drawState.config.employees.length) + ' 人';
+          showToast('🎉 全部抽签完成！');
+        } else if (autoMode) {
+          scheduleTimeout(() => { if (autoMode && activeView === 'draw') performDraw(); }, 180);
         }
       }
 
       function toggleAuto() {
-        if (state.phase === 'done') return;
-        if (state.autoMode) {
-          stopAuto();
+        if (drawState.phase === 'done') return;
+        if (autoMode) {
+          autoMode = false;
+          updateDrawUI();
         } else {
-          state.autoMode = true;
-          updateStatusUI();
-          if (!state.isAnimating) performDraw();
+          autoMode = true;
+          updateDrawUI();
+          if (!isAnimating) performDraw();
         }
       }
 
-      function stopAuto() {
-        state.autoMode = false;
-        clearTimeout(state.autoTimer);
-        state.autoTimer = null;
-        updateStatusUI();
+      function handleUndo() {
+        cancelRunningDraw();
+        if (drawState.history.length === 0) return;
+        selectedSeat = null;
+        const last = drawState.history.pop();
+        if (last.type === 'swap') {
+          const ta = drawState.tables[last.a.tableId];
+          const tb = drawState.tables[last.b.tableId];
+          const tmpName = ta.seats[last.a.seatIdx].name;
+          ta.seats[last.a.seatIdx].name = tb.seats[last.b.seatIdx].name;
+          tb.seats[last.b.seatIdx].name = tmpName;
+          if (drawState.config.leaders.length > 0 && last.a.seatIdx === 0 && last.b.seatIdx === 0) {
+            const tmpL = ta.leader;
+            ta.leader = tb.leader;
+            tb.leader = tmpL;
+          }
+          ta.filledCount = ta.seats.filter((s) => Boolean(s.name)).length;
+          tb.filledCount = tb.seats.filter((s) => Boolean(s.name)).length;
+          showToast('已撤销上次换座');
+        } else {
+          const t = drawState.tables[last.tableId];
+          if (last.isLeader) {
+            t.leader = null;
+            t.seats[last.seatIdx].name = '';
+            if (!drawState.remainingLeaders.some((l) => l.name === last.person.name)) {
+              drawState.remainingLeaders.push({ ...last.person });
+              const order = {};
+              drawState.config.leaders.forEach((l, i) => { order[l.name] = i; });
+              drawState.remainingLeaders.sort((a, b) => (order[a.name] ?? 999) - (order[b.name] ?? 999));
+            }
+          } else {
+            t.seats[last.seatIdx].name = '';
+            if (!drawState.remainingEmployees.includes(last.person)) {
+              drawState.remainingEmployees.push(last.person);
+              const order = {};
+              drawState.config.employees.forEach((e, i) => { order[e] = i; });
+              drawState.remainingEmployees.sort((a, b) => (order[a] ?? 999) - (order[b] ?? 999));
+            }
+          }
+          t.filledCount = t.seats.filter((s) => Boolean(s.name)).length;
+          drawState.phase = computePhase(drawState.remainingLeaders, drawState.remainingEmployees);
+          showToast('已撤销：' + (last.isLeader ? last.person.name : last.person));
+        }
+        persistAll();
+        Sound.undo();
+        renderTables();
+        updateDrawUI();
+        syncRevealCardIdle();
+        renderHome();
+      }
+
+      function syncRevealCardIdle() {
+        const totalPeople = drawState.config.leaders.length + drawState.config.employees.length;
+        const filled = drawState.tables.reduce((s, t) => s + t.filledCount, 0);
+        const elLbl = document.getElementById('reveal-label');
+        const elNm = document.getElementById('reveal-name');
+        const elDst = document.getElementById('reveal-dest');
+        if (drawState.phase === 'done') {
+          elLbl.textContent = '全部落座完成';
+          elNm.textContent = '祝各位抽签顺利！';
+          elDst.textContent = drawState.tables.length + ' 桌 · ' + totalPeople + ' 人';
+        } else if (filled > 0) {
+          elLbl.textContent = drawState.phase === 'leader' ? '领导抽签进行中' : '员工抽签进行中';
+          elNm.textContent = '已落座 ' + filled + '/' + totalPeople + ' 人';
+          elDst.textContent = '点击继续抽签';
+        } else {
+          elLbl.textContent = drawState.config.leaders.length > 0 ? '准备就绪 · 先抽领导座位' : '准备就绪 · 开始员工抽签';
+          elNm.textContent = '点击下方开始抽签';
+          elDst.textContent = '共 ' + drawState.tables.length + ' 桌 · ' + totalPeople + ' 人';
+        }
       }
 
       function resetAll() {
-        if (!confirm('确定清空所有抽签结果，重新开始吗？')) return;
-        stopAuto();
-        state = createInitialState();
+        if (!confirm('确定清空当前分桌抽签进度并重新开始吗？（有奖问答进度会保留）')) return;
+        cancelRunningDraw();
+        selectedSeat = null;
+        drawState = createInitialDrawState(drawState.config);
+        persistAll();
         renderTables();
-        updateStatusUI();
-        elRevealLabel.textContent = '准备就绪 · 先抽领导座位';
-        elRevealName.textContent = '点击下方开始抽签';
-        elRevealDest.textContent = '共 3 桌 · 26 人';
-        showToast('已重置，可重新抽签');
+        updateDrawUI();
+        renderHome();
+        document.getElementById('reveal-label').textContent = drawState.config.leaders.length > 0 ? '准备就绪 · 先抽领导座位' : '准备就绪 · 开始员工抽签';
+        document.getElementById('reveal-name').textContent = '点击下方开始抽签';
+        document.getElementById('reveal-dest').textContent = '共 ' + drawState.tables.length + ' 桌 · ' + (drawState.config.leaders.length + drawState.config.employees.length) + ' 人';
+        showToast('已重置抽签进度');
       }
 
-      // === Modals ===
+      // ============================================================
+      // 6. Prize Quiz View & Modals
+      // ============================================================
+      function renderQuizBoard() {
+        const qs = quizState.questions;
+        const revealedSet = new Set(quizState.revealedIds.map(Number));
+        const funCount = qs.filter((q) => q.category !== 'banking').length;
+        const bankCount = qs.filter((q) => q.category === 'banking').length;
+        const doneCount = revealedSet.size;
+        const leftCount = qs.length - doneCount;
+
+        const pill = document.getElementById('quiz-progress-pill');
+        pill.classList.toggle('done', leftCount === 0);
+        document.getElementById('quiz-progress-text').textContent = '已公开 ' + doneCount + '/' + qs.length + ' 题 · ' + funCount + '气氛 + ' + bankCount + '业务';
+
+        const btnRand = document.getElementById('btn-quiz-random');
+        if (leftCount === 0) {
+          btnRand.textContent = '全部已公开 · 点击重置题板';
+          btnRand.classList.add('done');
+        } else {
+          btnRand.textContent = '随机抽一题（剩 ' + leftCount + ' 题）';
+          btnRand.classList.remove('done');
+        }
+
+        elQuizBoard.innerHTML = qs.map((q) => {
+          const isPub = revealedSet.has(q.id);
+          const numStr = q.id < 10 ? ('0' + q.id) : String(q.id);
+          if (!isPub) {
+            return (
+              '<button type="button" class="quiz-card" id="quiz-card-' + q.id + '" data-qid="' + q.id + '">' +
+              '<div class="quiz-card-num">' + numStr + '</div>' +
+              '<div class="quiz-card-label">第 ' + q.id + ' 题</div>' +
+              '<div class="quiz-card-tip">点击开启作答</div>' +
+              '</button>'
+            );
+          }
+          const isBank = q.category === 'banking';
+          return (
+            '<button type="button" class="quiz-card public" id="quiz-card-' + q.id + '" data-qid="' + q.id + '">' +
+            '<div class="quiz-card-head">' +
+            '<span class="quiz-cat-pill ' + (isBank ? 'banking' : 'fun') + '">' + (isBank ? '🏦 银行业务' : '🎉 气氛题') + '</span>' +
+            '<span class="quiz-public-pill">已公开</span>' +
+            '</div>' +
+            '<div class="quiz-card-q">' + escapeHtml(q.id + '. ' + q.question) + '</div>' +
+            '<div class="quiz-card-ans">答：' + escapeHtml(q.answer) + '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        elQuizBoard.querySelectorAll('.quiz-card').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (isAnimating) return;
+            openQuizModal(Number(btn.getAttribute('data-qid')));
+          });
+        });
+      }
+
+      function openQuizModal(qid) {
+        const q = quizState.questions.find((x) => x.id === qid);
+        if (!q) return;
+        openQuizId = q.id;
+        pendingTempOptIdx = typeof quizState.selectedOptions[q.id] === 'number' ? quizState.selectedOptions[q.id] : -1;
+        renderQuizModalContent();
+        elQuizModalMask.classList.add('show');
+      }
+
+      function renderQuizModalContent() {
+        const q = quizState.questions.find((x) => x.id === openQuizId);
+        if (!q) return;
+        const isPub = quizState.revealedIds.includes(q.id);
+        const isBank = q.category === 'banking';
+
+        document.getElementById('quiz-modal-title').textContent = '第 ' + q.id + ' 题 · ' + q.tag;
+        const body = document.getElementById('quiz-modal-body');
+        const foot = document.getElementById('quiz-modal-foot');
+
+        let optionsHtml = '';
+        if (q.options && q.options.length > 0) {
+          optionsHtml = '<div class="quiz-options">' + q.options.map((opt, idx) =>
+            '<button type="button" class="quiz-opt' + (pendingTempOptIdx === idx ? ' selected' : '') + '" data-opt-idx="' + idx + '">' + escapeHtml(opt) + '</button>'
+          ).join('') + '</div>';
+        } else {
+          optionsHtml = '<div class="quiz-live-cue">🎤 现场互动挑战题 · 请答题人现场完成挑战，全场掌声通过后揭晓！</div>';
+        }
+
+        const answerHtml = isPub
+          ? '<div class="quiz-answer-box">' +
+            '<div class="quiz-answer-label">参考答案 · 本题已公开</div>' +
+            '<div class="quiz-answer-text">' + escapeHtml(q.answer) + '</div>' +
+            (q.explanation ? '<div class="quiz-answer-exp">' + escapeHtml(q.explanation) + '</div>' : '') +
+            '</div>'
+          : '';
+
+        body.innerHTML =
+          '<div class="quiz-meta-row">' +
+          '<span class="quiz-cat-pill ' + (isBank ? 'banking' : 'fun') + '">' + (isBank ? '🏦 银行业务' : '🎉 活跃气氛') + '</span>' +
+          '<span class="quiz-status-badge ' + (isPub ? 'public' : 'pending') + '">' + (isPub ? '已公开' : '作答中（未公开）') + '</span>' +
+          '</div>' +
+          '<div class="quiz-question-box">' + escapeHtml(q.question) + '</div>' +
+          optionsHtml +
+          answerHtml;
+
+        body.querySelectorAll('.quiz-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pendingTempOptIdx = Number(btn.getAttribute('data-opt-idx'));
+            if (quizState.revealedIds.includes(q.id)) {
+              quizState.selectedOptions[q.id] = pendingTempOptIdx;
+              persistAll();
+            }
+            Sound.tick(pendingTempOptIdx);
+            renderQuizModalContent();
+          });
+        });
+
+        if (!isPub) {
+          foot.innerHTML =
+            '<button class="btn-secondary-sm" id="btn-qm-close" type="button">暂不揭晓</button>' +
+            '<button class="btn-primary-sm" id="btn-qm-reveal" type="button">揭晓答案并公开本题</button>';
+          document.getElementById('btn-qm-close').addEventListener('click', closeQuizModal);
+          document.getElementById('btn-qm-reveal').addEventListener('click', revealCurrentQuiz);
+        } else {
+          foot.innerHTML =
+            '<button class="btn-secondary-sm" id="btn-qm-hide" type="button">重新隐藏此题</button>' +
+            '<button class="btn-primary-sm" id="btn-qm-done" type="button">返回题板</button>';
+          document.getElementById('btn-qm-hide').addEventListener('click', hideCurrentQuiz);
+          document.getElementById('btn-qm-done').addEventListener('click', closeQuizModal);
+        }
+      }
+
+      function revealCurrentQuiz() {
+        if (openQuizId === null) return;
+        if (!quizState.revealedIds.includes(openQuizId)) {
+          quizState.revealedIds.push(openQuizId);
+          quizState.revealedIds.sort((a, b) => a - b);
+        }
+        if (pendingTempOptIdx >= 0) quizState.selectedOptions[openQuizId] = pendingTempOptIdx;
+        persistAll();
+        Sound.fanfare();
+        burstSparks(window.innerWidth / 2, window.innerHeight / 2, 22);
+        renderQuizModalContent();
+        renderQuizBoard();
+        renderHome();
+        showToast('答案已揭晓，本题已转为「已公开」状态');
+      }
+
+      function hideCurrentQuiz() {
+        if (openQuizId === null) return;
+        quizState.revealedIds = quizState.revealedIds.filter((id) => id !== openQuizId);
+        delete quizState.selectedOptions[openQuizId];
+        pendingTempOptIdx = -1;
+        persistAll();
+        renderQuizModalContent();
+        renderQuizBoard();
+        renderHome();
+        showToast('已重新隐藏本题');
+      }
+
+      function closeQuizModal() {
+        openQuizId = null;
+        elQuizModalMask.classList.remove('show');
+      }
+
+      async function pickRandomQuiz() {
+        if (isAnimating) return;
+        const pool = quizState.questions.filter((q) => !quizState.revealedIds.includes(q.id));
+        if (pool.length === 0) {
+          resetQuizBoard();
+          return;
+        }
+        isAnimating = true;
+        const runId = ++drawRunId;
+        const chosen = pickRand(pool);
+        const hops = Math.min(pool.length === 1 ? 3 : 9, 10);
+        let prevEl = null;
+
+        for (let i = 0; i < hops; i++) {
+          if (prevEl) prevEl.classList.remove('rolling');
+          const c = i === hops - 1 ? chosen : pickRand(pool);
+          const cardEl = document.getElementById('quiz-card-' + c.id);
+          if (cardEl) { cardEl.classList.add('rolling'); prevEl = cardEl; }
+          Sound.tick(i);
+          if (!(await sleep(i === hops - 1 ? 260 : 95, runId))) return;
+        }
+        if (prevEl) prevEl.classList.remove('rolling');
+        isAnimating = false;
+        openQuizModal(chosen.id);
+      }
+
+      function resetQuizBoard() {
+        if (!confirm('确定重置有奖问答全部题目为「未开启」状态吗？（不会清空自定义题库文字）')) return;
+        cancelRunningDraw();
+        quizState.revealedIds = [];
+        quizState.selectedOptions = {};
+        persistAll();
+        renderQuizBoard();
+        renderHome();
+        showToast('题板已重置，全部题目回到盲盒状态');
+      }
+
+      // Quiz Editor
+      function openQuizEditor() {
+        editQuizIdx = 0;
+        renderQuizEditor();
+        elQuizEditMask.classList.add('show');
+      }
+
+      function renderQuizEditor() {
+        const q = quizState.questions[editQuizIdx];
+        if (!q) return;
+        const body = document.getElementById('quiz-edit-body');
+        const optionsHtml = quizState.questions.map((item, idx) =>
+          '<option value="' + idx + '"' + (idx === editQuizIdx ? ' selected' : '') + '>第 ' + item.id + ' 题（' + (item.category === 'banking' ? '银行业务' : '气氛题') + '）</option>'
+        ).join('');
+
+        body.innerHTML =
+          '<div class="field"><label>选择要编辑的题目</label><select id="qe-select">' + optionsHtml + '</select></div>' +
+          '<div class="field"><label>题型分类</label><select id="qe-cat">' +
+          '<option value="fun"' + (q.category === 'fun' ? ' selected' : '') + '>活跃气氛题</option>' +
+          '<option value="banking"' + (q.category === 'banking' ? ' selected' : '') + '>银行业务题</option>' +
+          '</select></div>' +
+          '<div class="field"><label>题签标签（如：银行冷笑话 / 存款保险）</label><input type="text" id="qe-tag" value="' + escapeHtml(q.tag) + '" /></div>' +
+          '<div class="field"><label>题干内容</label><textarea id="qe-question">' + escapeHtml(q.question) + '</textarea></div>' +
+          '<div class="field"><label>选项（每行一个，留空则为「现场互动挑战题」）</label><textarea id="qe-options">' + escapeHtml((q.options || []).join('\n')) + '</textarea></div>' +
+          '<div class="field"><label>参考答案</label><input type="text" id="qe-answer" value="' + escapeHtml(q.answer) + '" /></div>' +
+          '<div class="field"><label>主持人解析 / 暖场话术</label><textarea id="qe-exp">' + escapeHtml(q.explanation) + '</textarea></div>';
+
+        document.getElementById('qe-select').addEventListener('change', (e) => {
+          editQuizIdx = Number(e.target.value);
+          renderQuizEditor();
+        });
+      }
+
+      function saveQuizEdit() {
+        const question = document.getElementById('qe-question').value.trim();
+        const answer = document.getElementById('qe-answer').value.trim();
+        if (!question || !answer) {
+          showToast('题干与参考答案不能为空');
+          return;
+        }
+        const category = document.getElementById('qe-cat').value === 'banking' ? 'banking' : 'fun';
+        const tag = document.getElementById('qe-tag').value.trim() || (category === 'banking' ? '银行业务' : '活跃气氛');
+        const options = document.getElementById('qe-options').value.split('\n').map((s) => s.trim()).filter(Boolean);
+        const explanation = document.getElementById('qe-exp').value.trim();
+        quizState.questions[editQuizIdx] = {
+          id: editQuizIdx + 1, category, tag, question, options, answer, explanation
+        };
+        persistAll();
+        renderQuizBoard();
+        elQuizEditMask.classList.remove('show');
+        showToast('第 ' + (editQuizIdx + 1) + ' 题已保存');
+      }
+
+      function restoreDefaultQuiz() {
+        if (!confirm('确定恢复为默认的 10 道题目（8道活跃气氛 + 2道银行业务）吗？')) return;
+        quizState = createInitialQuizState(DEFAULT_QUIZ_QUESTIONS);
+        persistAll();
+        renderQuizBoard();
+        renderHome();
+        renderQuizEditor();
+        showToast('已恢复默认 10 题');
+      }
+
+      // ============================================================
+      // 7. Roster, Summary & Poster Export
+      // ============================================================
       function closeModal() {
         elModalMask.classList.remove('show');
       }
 
       function openRosterModal() {
-        elModalTitle.textContent = '抽签名单（共 26 人）';
+        const cfg = drawState.config;
+        const total = cfg.leaders.length + cfg.employees.length;
+        elModalTitle.textContent = '抽签名单（共 ' + total + ' 人）';
         elModalFoot.style.display = 'none';
 
-        const leaderChips = LEADERS.map((l) => {
-          const isDrawn = !state.remainingLeaders.some((r) => r.id === l.id);
-          return (
-            '<span class="chip leader' +
-            (isDrawn ? ' drawn' : '') +
-            '">' +
-            l.name +
-            (l.fullName ? '（' + l.fullName + '）' : '') +
-            '</span>'
-          );
+        const leaderChips = cfg.leaders.map((l) => {
+          const isDrawn = !drawState.remainingLeaders.some((r) => r.name === l.name);
+          const tags = getPersonRuleTags(cfg, l.name).map((t) => '<span class="chip-tag">' + escapeHtml(t) + '</span>').join('');
+          return '<span class="chip leader' + (isDrawn ? ' drawn' : '') + '">' + escapeHtml(l.name + (l.fullName ? '（' + l.fullName + '）' : '')) + tags + '</span>';
         }).join('');
 
-        const empChips = EMPLOYEES.map((name) => {
-          const isDrawn = !state.remainingEmployees.includes(name);
-          return '<span class="chip' + (isDrawn ? ' drawn' : '') + '">' + name + '</span>';
+        const empChips = cfg.employees.map((name) => {
+          const isDrawn = !drawState.remainingEmployees.includes(name);
+          const tags = getPersonRuleTags(cfg, name).map((t) => '<span class="chip-tag">' + escapeHtml(t) + '</span>').join('');
+          return '<span class="chip' + (isDrawn ? ' drawn' : '') + '">' + escapeHtml(name) + tags + '</span>';
         }).join('');
 
         elModalBody.innerHTML =
-          '<div class="group-card">' +
-          '<div class="group-card-title"><span>领导（3 人 · 第一阶段）</span><span>剩 ' +
-          state.remainingLeaders.length +
-          ' 人</span></div>' +
-          '<div class="name-chips">' +
-          leaderChips +
-          '</div>' +
-          '</div>' +
-          '<div class="group-card">' +
-          '<div class="group-card-title"><span>员工（23 人 · 第二阶段）</span><span>剩 ' +
-          state.remainingEmployees.length +
-          ' 人</span></div>' +
-          '<div class="name-chips">' +
-          empChips +
-          '</div>' +
-          '</div>';
-
+          (cfg.leaders.length > 0
+            ? '<div class="group-card"><div class="group-card-title"><span>领导（' + cfg.leaders.length + ' 人）</span><span>剩 ' + drawState.remainingLeaders.length + ' 人</span></div><div class="name-chips">' + leaderChips + '</div></div>'
+            : '') +
+          '<div class="group-card"><div class="group-card-title"><span>员工（' + cfg.employees.length + ' 人）</span><span>剩 ' + drawState.remainingEmployees.length + ' 人</span></div><div class="name-chips">' + empChips + '</div></div>';
         elModalMask.classList.add('show');
       }
 
-      function buildSummaryText() {
-        const lines = ['【中信银行南七支行抽签结果】'];
-        state.tables.forEach((t) => {
-          const title = t.leader ? t.leader.tableTitle : t.label + '（待定领导）';
-          const emps = t.seats.slice(1).filter(Boolean);
-          lines.push('');
-          lines.push('▸ ' + title + '（' + t.seats.filter(Boolean).length + '/' + t.seatCount + '人）');
-          if (t.leader) lines.push('  主位：' + t.leader.name);
-          lines.push('  坐席：' + (emps.length ? emps.join('、') : '待抽取'));
-        });
-        return lines.join('\n');
-      }
-
       function openSummaryModal() {
+        const hasLeaders = drawState.config.leaders.length > 0;
+        const empStart = hasLeaders ? 1 : 0;
         elModalTitle.textContent = '分桌结果总览';
         elModalFoot.style.display = 'flex';
+        elModalFoot.innerHTML =
+          '<button class="btn-secondary-sm" id="btn-copy-summary" type="button">复制文字（微信群）</button>' +
+          '<button class="btn-primary-sm" id="btn-export-poster" type="button">生成分桌海报</button>';
 
-        elModalBody.innerHTML = state.tables
-          .map((t) => {
-            const title = t.leader ? t.leader.tableTitle : t.label + '（待定领导）';
-            const leaderBadge = t.leader
-              ? '<span class="chip leader">★ ' + t.leader.name + '</span>'
-              : '<span class="chip">主位待抽</span>';
-            const empBadges = t.seats
-              .slice(1)
-              .map((name, idx) =>
-                name
-                  ? '<span class="chip">' + (idx + 1) + '. ' + name + '</span>'
-                  : '<span class="chip" style="opacity:.4">' + (idx + 1) + '. 待抽</span>'
-              )
-              .join('');
-            return (
-              '<div class="group-card">' +
-              '<div class="group-card-title"><span>' +
-              title +
-              '</span><span>' +
-              t.seats.filter(Boolean).length +
-              '/' +
-              t.seatCount +
-              ' 人</span></div>' +
-              '<div class="name-chips">' +
-              leaderBadge +
-              empBadges +
-              '</div></div>'
-            );
-          })
-          .join('');
+        elModalBody.innerHTML = drawState.tables.map((t) => {
+          const title = t.leader ? t.leader.tableTitle : (hasLeaders ? t.label + '（待定领导）' : t.label);
+          const leaderBadge = hasLeaders
+            ? (t.leader ? '<span class="chip leader">★ ' + escapeHtml(t.leader.name) + '</span>' : '<span class="chip">主位待抽</span>')
+            : '';
+          const empBadges = t.seats.slice(empStart).map((s, idx) =>
+            s.name
+              ? '<span class="chip">' + (idx + 1) + '. ' + escapeHtml(s.name) + '</span>'
+              : '<span class="chip" style="opacity:.45">' + (idx + 1) + '. 待抽</span>'
+          ).join('');
+          return '<div class="group-card"><div class="group-card-title"><span>' + escapeHtml(title) + '</span><span>' + t.filledCount + '/' + t.seatCount + ' 人</span></div><div class="name-chips">' + leaderBadge + empBadges + '</div></div>';
+        }).join('');
 
+        document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
+        document.getElementById('btn-export-poster').addEventListener('click', openPosterModal);
         elModalMask.classList.add('show');
       }
 
       async function copySummary() {
-        const text = buildSummaryText();
+        const text = buildSummaryText(drawState);
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(text);
@@ -1270,12 +3629,443 @@
             ta.remove();
           }
           showToast('已复制分桌结果，快去微信群粘贴吧');
-        } catch (err) {
+        } catch (e) {
           showToast('复制失败，请长按文字复制');
         }
       }
 
-      // === Celebratory Golden Confetti ===
+      // Poster Canvas 2D renderer (custom drawRoundRect for universal browser support)
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.arcTo(x + w, y, x + w, y + rad, rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+        ctx.lineTo(x + rad, y + h);
+        ctx.arcTo(x, y + h, x, y + h - rad, rad);
+        ctx.lineTo(x, y + rad);
+        ctx.arcTo(x, y, x + rad, y, rad);
+        ctx.closePath();
+      }
+
+      function wrapLines(ctx, text, maxW) {
+        const lines = [];
+        let cur = '';
+        for (let i = 0; i < text.length; i++) {
+          const test = cur + text[i];
+          if (ctx.measureText(test).width > maxW && cur.length > 0) {
+            lines.push(cur);
+            cur = text[i];
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function generatePosterDataURL() {
+        const tables = drawState.tables;
+        const cfg = drawState.config;
+        const hasLeaders = cfg.leaders.length > 0;
+        const empStart = hasLeaders ? 1 : 0;
+        const W = 1080;
+        const count = tables.length;
+        const rowCounts = count === 1 ? [1] : count === 2 ? [2] : count === 3 ? [1, 2] : count === 4 ? [2, 2] : count === 5 ? [2, 3] : [3, 3];
+        const maxCols = Math.max.apply(null, rowCounts);
+        const cellSize = maxCols === 3 ? 306 : (maxCols === 2 ? 386 : 420);
+        const rowGap = 28;
+        const headerH = 264;
+        const tablesH = rowCounts.length * cellSize + (rowCounts.length - 1) * rowGap;
+        const cardX = 68;
+        const cardW = W - 136;
+        const cardGap = 20;
+
+        // Measure exact card heights first
+        const measureCanvas = document.createElement('canvas');
+        const mctx = measureCanvas.getContext('2d');
+        mctx.font = '500 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+        const cardMeta = tables.map((t) => {
+          const emps = t.seats.slice(empStart).map((s) => s.name || '待抽');
+          const lines = wrapLines(mctx, '坐席：' + emps.join('、'), cardW - 56);
+          const h = Math.max(hasLeaders ? 142 : 112, (hasLeaders ? 114 : 86) + lines.length * 32);
+          return { lines, h };
+        });
+        const cardsH = cardMeta.reduce((s, c) => s + c.h, 0) + (count - 1) * cardGap;
+        const H = headerH + tablesH + 56 + cardsH + 112;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        const bg = ctx.createRadialGradient(W * 0.5, H * 0.16, 40, W * 0.5, H * 0.45, Math.max(W, H) * 0.85);
+        bg.addColorStop(0, '#B51722');
+        bg.addColorStop(0.45, '#7E0A12');
+        bg.addColorStop(1, '#420408');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(242, 203, 116, 0.06)';
+        for (let y = 36; y < H; y += 44) {
+          for (let x = 36; x < W; x += 44) {
+            ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = 'rgba(242, 203, 116, 0.72)'; ctx.lineWidth = 4;
+        drawRoundRect(ctx, 28, 28, W - 56, H - 56, 26); ctx.stroke();
+        ctx.strokeStyle = 'rgba(242, 203, 116, 0.34)'; ctx.lineWidth = 1.5;
+        drawRoundRect(ctx, 42, 42, W - 84, H - 84, 18); ctx.stroke();
+
+        ctx.fillStyle = '#F2CB74';
+        [[42, 42], [W - 42, 42], [42, H - 42], [W - 42, H - 42]].forEach(([cx, cy]) => {
+          ctx.beginPath(); ctx.moveTo(cx, cy - 8); ctx.lineTo(cx + 8, cy); ctx.lineTo(cx, cy + 8); ctx.lineTo(cx - 8, cy); ctx.closePath(); ctx.fill();
+        });
+
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F2CB74';
+        ctx.font = '600 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(cfg.subtitle || 'CITIC BANK · 南七支行', W / 2, 102);
+
+        const tg = ctx.createLinearGradient(0, 128, 0, 190);
+        tg.addColorStop(0, '#FFF7DA'); tg.addColorStop(0.55, '#F2CB74'); tg.addColorStop(1, '#D3962E');
+        ctx.fillStyle = tg;
+        ctx.font = '800 50px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(cfg.title, W / 2, 158);
+
+        const totalP = cfg.leaders.length + cfg.employees.length;
+        const totalF = tables.reduce((s, t) => s + t.filledCount, 0);
+        ctx.fillStyle = 'rgba(54, 4, 8, 0.72)';
+        drawRoundRect(ctx, W / 2 - 180, 198, 360, 44, 22); ctx.fill();
+        ctx.strokeStyle = 'rgba(242, 203, 116, 0.65)'; ctx.lineWidth = 2;
+        drawRoundRect(ctx, W / 2 - 180, 198, 360, 44, 22); ctx.stroke();
+        ctx.fillStyle = '#FFF2C6'; ctx.font = '600 21px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('共 ' + tables.length + ' 桌 · 已落座 ' + totalF + '/' + totalP + ' 人', W / 2, 220);
+
+        // Draw round tables
+        let tIdx = 0;
+        const discR = cellSize * 0.235;
+        const ringRx = cellSize * 0.375;
+        const ringRy = cellSize * 0.385;
+        rowCounts.forEach((cols, rIdx) => {
+          const colGap = cols === 3 ? 34 : 52;
+          const rowW = cols * cellSize + (cols - 1) * colGap;
+          const sx0 = (W - rowW) / 2;
+          const cy = headerH + rIdx * (cellSize + rowGap) + cellSize / 2;
+          for (let c = 0; c < cols; c++) {
+            const t = tables[tIdx++];
+            if (!t) break;
+            const cx = sx0 + c * (cellSize + colGap) + cellSize / 2;
+            ctx.beginPath(); ctx.arc(cx, cy + 8, discR + 4, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20, 1, 3, 0.42)'; ctx.fill();
+            const dg = ctx.createRadialGradient(cx - discR * 0.25, cy - discR * 0.25, 6, cx, cy, discR);
+            dg.addColorStop(0, '#C11C28'); dg.addColorStop(0.55, '#99111B'); dg.addColorStop(1, '#63070D');
+            ctx.beginPath(); ctx.arc(cx, cy, discR, 0, Math.PI * 2); ctx.fillStyle = dg; ctx.fill();
+            ctx.lineWidth = 4; ctx.strokeStyle = '#F2CB74'; ctx.stroke();
+
+            ctx.save(); ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(cx, cy, discR - 10, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(242, 203, 116, 0.48)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+
+            ctx.fillStyle = 'rgba(255, 236, 190, 0.8)';
+            ctx.font = '600 ' + Math.round(cellSize * 0.044) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.fillText(t.label, cx, cy - discR * 0.34);
+            ctx.fillStyle = '#FFF2C6';
+            ctx.font = '800 ' + Math.round(cellSize * 0.056) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.fillText(t.leader ? t.leader.tableTitle : (hasLeaders ? '待抽领导' : t.label), cx, cy + 2);
+            ctx.fillStyle = 'rgba(255, 236, 190, 0.76)';
+            ctx.font = '500 ' + Math.round(cellSize * 0.042) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.fillText(t.filledCount + '/' + t.seatCount + ' 人', cx, cy + discR * 0.38);
+
+            const seatFont = Math.round(cellSize * (t.seatCount >= 10 ? 0.044 : 0.049));
+            t.seats.forEach((seat, sIdx) => {
+              const rad = ((-90 + (360 / t.seatCount) * sIdx) * Math.PI) / 180;
+              const sx = cx + ringRx * Math.cos(rad);
+              const sy = cy + ringRy * Math.sin(rad);
+              const isL = hasLeaders && sIdx === 0;
+              const txt = seat.name ? (isL ? '★' + seat.name : seat.name) : (isL ? '主位' : String(sIdx));
+              ctx.font = (seat.name ? '700 ' : '500 ') + seatFont + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+              const tw = ctx.measureText(txt).width;
+              const pw = Math.max(seat.name ? 58 : 34, tw + 20);
+              const ph = seat.name ? (isL ? 34 : 30) : 26;
+              drawRoundRect(ctx, sx - pw / 2, sy - ph / 2, pw, ph, ph / 2);
+              if (seat.name && isL) {
+                const lg = ctx.createLinearGradient(0, sy - ph / 2, 0, sy + ph / 2);
+                lg.addColorStop(0, '#FFF4C8'); lg.addColorStop(1, '#D79628');
+                ctx.fillStyle = lg; ctx.fill(); ctx.strokeStyle = '#FFF7DA'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#4A1900';
+              } else if (seat.name) {
+                ctx.fillStyle = '#FFF5D8'; ctx.fill(); ctx.strokeStyle = '#E3B353'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#5C070D';
+              } else {
+                ctx.fillStyle = 'rgba(54, 4, 8, 0.55)'; ctx.fill(); ctx.strokeStyle = 'rgba(242, 203, 116, 0.42)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = 'rgba(255, 232, 185, 0.6)';
+              }
+              ctx.fillText(txt, sx, sy + 1);
+            });
+          }
+        });
+
+        // Summary cards
+        let cardY = headerH + tablesH + 56;
+        tables.forEach((t, idx) => {
+          const meta = cardMeta[idx];
+          ctx.fillStyle = 'rgba(42, 3, 6, 0.62)';
+          drawRoundRect(ctx, cardX, cardY, cardW, meta.h, 18); ctx.fill();
+          ctx.strokeStyle = 'rgba(242, 203, 116, 0.42)'; ctx.lineWidth = 1.5;
+          drawRoundRect(ctx, cardX, cardY, cardW, meta.h, 18); ctx.stroke();
+
+          ctx.textAlign = 'left'; ctx.fillStyle = '#F2CB74';
+          ctx.font = '800 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(t.leader ? t.leader.tableTitle : (hasLeaders ? t.label + '（待定领导）' : t.label), cardX + 28, cardY + 34);
+          ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255, 236, 190, 0.85)';
+          ctx.font = '600 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(t.filledCount + '/' + t.seatCount + ' 人', cardX + cardW - 28, cardY + 34);
+
+          ctx.textAlign = 'left';
+          if (hasLeaders) {
+            ctx.fillStyle = '#FFF2C6'; ctx.font = '700 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.fillText(t.leader ? ('主位：★ ' + t.leader.name + (t.leader.fullName ? '（' + t.leader.fullName + '）' : '')) : '主位：待抽取', cardX + 28, cardY + 68);
+          }
+          ctx.fillStyle = '#FFF8EC'; ctx.font = '500 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+          let ly = hasLeaders ? cardY + 102 : cardY + 74;
+          meta.lines.forEach((line) => { ctx.fillText(line, cardX + 28, ly); ly += 32; });
+          cardY += meta.h + cardGap;
+        });
+
+        const now = new Date();
+        const pad = (n) => (n < 10 ? '0' + n : '' + n);
+        const ts = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+        ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255, 232, 185, 0.72)';
+        ctx.font = '500 20px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText((cfg.subtitle || 'CITIC BANK · 南七支行') + ' · 生成时间 ' + ts, W / 2, H - 62);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      function openPosterModal() {
+        const dataUrl = generatePosterDataURL();
+        elModalTitle.textContent = '分桌结果海报';
+        elModalBody.innerHTML =
+          '<div class="poster-preview-wrap">' +
+          '<img class="poster-img" id="poster-preview-img" src="' + dataUrl + '" alt="分桌结果海报" />' +
+          '<div class="poster-tip">微信内长按上方图片可保存相册或直接发送给微信群</div>' +
+          '</div>';
+        elModalFoot.style.display = 'flex';
+        elModalFoot.innerHTML =
+          '<button class="btn-secondary-sm" id="btn-poster-back" type="button">返回总览</button>' +
+          '<button class="btn-primary-sm" id="btn-poster-dl" type="button">下载海报 PNG</button>';
+        document.getElementById('btn-poster-back').addEventListener('click', openSummaryModal);
+        document.getElementById('btn-poster-dl').addEventListener('click', () => {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = 'citic-nanqi-seating.png';
+          a.click();
+          showToast('已开始下载海报 PNG');
+        });
+        elModalMask.classList.add('show');
+      }
+
+      // ============================================================
+      // 8. Settings Modal (3 Tabs)
+      // ============================================================
+      function openSettingsModal() {
+        settingsDraft = cloneConfig(drawState.config);
+        settingsDraft._leadersText = settingsDraft.leaders.map((l) => l.name + (l.fullName ? '（' + l.fullName + '）' : '')).join('\n');
+        settingsDraft._employeesText = settingsDraft.employees.join('\n');
+        settingsTab = 'roster';
+        setSettingsError('');
+        renderSettingsPane();
+        elSettingsMask.classList.add('show');
+      }
+
+      function setSettingsError(msg) {
+        const el = document.getElementById('settings-error');
+        el.textContent = msg || '';
+        el.classList.toggle('show', Boolean(msg));
+      }
+
+      function syncDraftTextToLists() {
+        if (!settingsDraft) return;
+        settingsDraft.leaders = parseLeadersText(settingsDraft._leadersText);
+        settingsDraft.employees = parseEmployeesText(settingsDraft._employeesText);
+      }
+
+      function renderSettingsPane() {
+        document.querySelectorAll('#settings-mask .tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === settingsTab);
+        });
+        const pane = document.getElementById('settings-pane');
+
+        if (settingsTab === 'roster') {
+          syncDraftTextToLists();
+          const hasLeaders = settingsDraft.leaders.length > 0;
+          const totalSeats = settingsDraft.tables.reduce((s, t) => s + Number(t.seatCount || 0), 0);
+          const totalPeople = settingsDraft.leaders.length + settingsDraft.employees.length;
+          const tableRowsHtml = settingsDraft.tables.map((t, idx) =>
+            '<div class="table-edit-row">' +
+            '<input type="text" data-t-label="' + idx + '" value="' + escapeHtml(t.label) + '" placeholder="桌名" />' +
+            '<input type="number" min="2" max="12" data-t-seat="' + idx + '" value="' + t.seatCount + '" />' +
+            '<button type="button" class="mini-btn" data-t-del="' + idx + '"' + (settingsDraft.tables.length <= 1 ? ' disabled' : '') + '>删</button>' +
+            '</div>'
+          ).join('');
+
+          pane.innerHTML =
+            '<div class="field"><label>活动标题</label><input type="text" id="set-title" value="' + escapeHtml(settingsDraft.title) + '" /></div>' +
+            '<div class="field"><label>抽签模式</label><div class="mode-pills">' +
+            '<button type="button" class="mode-pill' + (settingsDraft.drawMode === 'sequential' ? ' active' : '') + '" data-mode="sequential">按桌顺序（1→2→3）</button>' +
+            '<button type="button" class="mode-pill' + (settingsDraft.drawMode === 'random' ? ' active' : '') + '" data-mode="random">随机空位</button>' +
+            '</div></div>' +
+            '<div class="field"><label><span>圆桌配置（1-6 桌，每桌 2-12 席）</span><span style="color:' + (totalSeats >= totalPeople ? '#8DFFBA' : '#FF9E9E') + '">总席位 ' + totalSeats + ' / 总人数 ' + totalPeople + (hasLeaders ? '（含主位）' : '') + '</span></label>' +
+            tableRowsHtml +
+            '<button type="button" class="mini-btn" id="btn-add-table"' + (settingsDraft.tables.length >= 6 ? ' disabled' : '') + '>＋ 新增一桌</button></div>' +
+            '<div class="field"><label><span>领导名单（可留空，每行一人，支持「称呼（全名）」）</span><span>' + settingsDraft.leaders.length + ' 人</span></label><textarea id="set-leaders">' + escapeHtml(settingsDraft._leadersText) + '</textarea></div>' +
+            '<div class="field"><label><span>员工名单（每行或逗号分隔）</span><span>' + settingsDraft.employees.length + ' 人</span></label><textarea id="set-employees">' + escapeHtml(settingsDraft._employeesText) + '</textarea></div>';
+
+          document.getElementById('set-title').addEventListener('input', (e) => { settingsDraft.title = e.target.value; });
+          pane.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+            settingsDraft.drawMode = b.getAttribute('data-mode');
+            renderSettingsPane();
+          }));
+          pane.querySelectorAll('[data-t-label]').forEach((inp) => inp.addEventListener('input', (e) => {
+            settingsDraft.tables[Number(inp.getAttribute('data-t-label'))].label = e.target.value;
+          }));
+          pane.querySelectorAll('[data-t-seat]').forEach((inp) => inp.addEventListener('change', (e) => {
+            settingsDraft.tables[Number(inp.getAttribute('data-t-seat'))].seatCount = Number(e.target.value);
+            renderSettingsPane();
+          }));
+          pane.querySelectorAll('[data-t-del]').forEach((btn) => btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-t-del'));
+            settingsDraft.tables.splice(idx, 1);
+            settingsDraft.tables.forEach((t, i) => { t.id = i; });
+            settingsDraft.rules.pins = settingsDraft.rules.pins.filter((p) => p.tableId < settingsDraft.tables.length);
+            renderSettingsPane();
+          }));
+          document.getElementById('btn-add-table').addEventListener('click', () => {
+            if (settingsDraft.tables.length >= 6) return;
+            const n = settingsDraft.tables.length + 1;
+            const cn = ['一', '二', '三', '四', '五', '六'][n - 1] || String(n);
+            settingsDraft.tables.push({ id: n - 1, label: cn + '号桌', seatCount: 8 });
+            renderSettingsPane();
+          });
+          document.getElementById('set-leaders').addEventListener('input', (e) => { settingsDraft._leadersText = e.target.value; });
+          document.getElementById('set-employees').addEventListener('input', (e) => { settingsDraft._employeesText = e.target.value; });
+        } else if (settingsTab === 'rules') {
+          syncDraftTextToLists();
+          const allNames = settingsDraft.leaders.map((l) => l.name).concat(settingsDraft.employees);
+          const nameOpts = allNames.map((n) => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join('');
+          const tableOpts = settingsDraft.tables.map((t, i) => '<option value="' + i + '">' + escapeHtml(t.label) + '</option>').join('');
+
+          const pinChips = settingsDraft.rules.pins.map((p, i) =>
+            '<span class="chip">' + escapeHtml(p.name + ' → ' + (settingsDraft.tables[p.tableId] ? settingsDraft.tables[p.tableId].label : (p.tableId + 1) + '桌')) + '<button type="button" class="chip-del" data-del-pin="' + i + '">×</button></span>'
+          ).join('');
+          const sameChips = settingsDraft.rules.sameTable.map(([a, b], i) =>
+            '<span class="chip">' + escapeHtml(a + ' 🤝 ' + b) + '<button type="button" class="chip-del" data-del-same="' + i + '">×</button></span>'
+          ).join('');
+          const avoidChips = settingsDraft.rules.avoidTable.map(([a, b], i) =>
+            '<span class="chip">' + escapeHtml(a + ' 🚫 ' + b) + '<button type="button" class="chip-del" data-del-avoid="' + i + '">×</button></span>'
+          ).join('');
+
+          pane.innerHTML =
+            '<div class="field"><label>固定指定桌次</label>' +
+            '<div class="rule-builder-row"><select id="r-pin-name">' + nameOpts + '</select><select id="r-pin-table">' + tableOpts + '</select><button type="button" class="mini-btn" id="btn-add-pin">添加</button></div>' +
+            '<div class="name-chips">' + (pinChips || '<span style="font-size:12px;opacity:.6">暂无固定规则</span>') + '</div></div>' +
+            '<div class="field"><label>同桌绑定（两人必在同一桌）</label>' +
+            '<div class="rule-builder-row"><select id="r-same-a">' + nameOpts + '</select><select id="r-same-b">' + nameOpts + '</select><button type="button" class="mini-btn" id="btn-add-same">添加</button></div>' +
+            '<div class="name-chips">' + (sameChips || '<span style="font-size:12px;opacity:.6">暂无同桌规则</span>') + '</div></div>' +
+            '<div class="field"><label>避免同桌（两人不会分到同一桌）</label>' +
+            '<div class="rule-builder-row"><select id="r-avoid-a">' + nameOpts + '</select><select id="r-avoid-b">' + nameOpts + '</select><button type="button" class="mini-btn" id="btn-add-avoid">添加</button></div>' +
+            '<div class="name-chips">' + (avoidChips || '<span style="font-size:12px;opacity:.6">暂无避开规则</span>') + '</div></div>';
+
+          document.getElementById('btn-add-pin').addEventListener('click', () => {
+            const name = document.getElementById('r-pin-name').value;
+            const tableId = Number(document.getElementById('r-pin-table').value);
+            if (!name) return;
+            settingsDraft.rules.pins = settingsDraft.rules.pins.filter((p) => p.name !== name);
+            settingsDraft.rules.pins.push({ name, tableId });
+            renderSettingsPane();
+          });
+          document.getElementById('btn-add-same').addEventListener('click', () => {
+            const a = document.getElementById('r-same-a').value;
+            const b = document.getElementById('r-same-b').value;
+            if (!a || !b || a === b) { setSettingsError('请选择两位不同的成员'); return; }
+            setSettingsError('');
+            settingsDraft.rules.sameTable.push([a, b]);
+            renderSettingsPane();
+          });
+          document.getElementById('btn-add-avoid').addEventListener('click', () => {
+            const a = document.getElementById('r-avoid-a').value;
+            const b = document.getElementById('r-avoid-b').value;
+            if (!a || !b || a === b) { setSettingsError('请选择两位不同的成员'); return; }
+            setSettingsError('');
+            settingsDraft.rules.avoidTable.push([a, b]);
+            renderSettingsPane();
+          });
+          pane.querySelectorAll('[data-del-pin]').forEach((b) => b.addEventListener('click', () => {
+            settingsDraft.rules.pins.splice(Number(b.getAttribute('data-del-pin')), 1); renderSettingsPane();
+          }));
+          pane.querySelectorAll('[data-del-same]').forEach((b) => b.addEventListener('click', () => {
+            settingsDraft.rules.sameTable.splice(Number(b.getAttribute('data-del-same')), 1); renderSettingsPane();
+          }));
+          pane.querySelectorAll('[data-del-avoid]').forEach((b) => b.addEventListener('click', () => {
+            settingsDraft.rules.avoidTable.splice(Number(b.getAttribute('data-del-avoid')), 1); renderSettingsPane();
+          }));
+        } else {
+          pane.innerHTML =
+            '<div class="toggle-row"><div><strong>抽签与揭晓音效</strong><div style="font-size:11px;opacity:.75">滚动滴答、落座和弦、揭晓礼炮声</div></div><input type="checkbox" id="set-sound"' + (settingsDraft.soundEnabled ? ' checked' : '') + ' /></div>' +
+            '<div class="toggle-row"><div><strong>震动反馈（移动端）</strong><div style="font-size:11px;opacity:.75">落座、换座与揭晓时轻震提示</div></div><input type="checkbox" id="set-vibrate"' + (settingsDraft.vibrateEnabled ? ' checked' : '') + ' /></div>' +
+            '<div class="field" style="margin-top:14px;"><button type="button" class="btn-secondary-sm" id="btn-restore-default" style="width:100%;">恢复默认配置（中信银行南七支行 26 人）</button></div>';
+
+          document.getElementById('set-sound').addEventListener('change', (e) => { settingsDraft.soundEnabled = e.target.checked; });
+          document.getElementById('set-vibrate').addEventListener('change', (e) => { settingsDraft.vibrateEnabled = e.target.checked; });
+          document.getElementById('btn-restore-default').addEventListener('click', () => {
+            settingsDraft = cloneConfig(DEFAULT_CONFIG);
+            settingsDraft._leadersText = settingsDraft.leaders.map((l) => l.name + (l.fullName ? '（' + l.fullName + '）' : '')).join('\n');
+            settingsDraft._employeesText = settingsDraft.employees.join('\n');
+            setSettingsError('');
+            renderSettingsPane();
+            showToast('已载入默认配置，点击「保存设置」生效');
+          });
+        }
+      }
+
+      function applySettingsSave() {
+        syncDraftTextToLists();
+        const check = validateConfig(settingsDraft);
+        if (!check.ok) {
+          setSettingsError(check.error);
+          return;
+        }
+        const nextCfg = cloneConfig(settingsDraft);
+        const prevCfg = drawState.config;
+        const structuralChanged =
+          JSON.stringify(nextCfg.tables) !== JSON.stringify(prevCfg.tables) ||
+          JSON.stringify(nextCfg.leaders) !== JSON.stringify(prevCfg.leaders) ||
+          JSON.stringify(nextCfg.employees) !== JSON.stringify(prevCfg.employees) ||
+          JSON.stringify(nextCfg.rules) !== JSON.stringify(prevCfg.rules);
+
+        const hasProgress = drawState.tables.some((t) => t.filledCount > 0);
+        if (structuralChanged && hasProgress) {
+          if (!confirm('名单、桌数或规则已变更，保存后将清空当前抽签进度并重新开始，确定继续吗？')) return;
+        }
+
+        cancelRunningDraw();
+        selectedSeat = null;
+        if (structuralChanged) {
+          drawState = createInitialDrawState(nextCfg);
+        } else {
+          drawState.config = nextCfg;
+        }
+        persistAll();
+        syncHeaderMeta();
+        if (activeView === 'draw') { renderTables(); updateDrawUI(); }
+        syncRevealCardIdle();
+        renderHome();
+        elSettingsMask.classList.remove('show');
+        showToast(structuralChanged ? '新配置已保存并生效' : '偏好设置已保存');
+      }
+
+      // ============================================================
+      // 9. Celebratory Confetti
+      // ============================================================
       function launchConfetti() {
         const canvas = document.getElementById('confetti-canvas');
         const ctx = canvas.getContext('2d');
@@ -1283,66 +4073,140 @@
         canvas.width = window.innerWidth * dpr;
         canvas.height = window.innerHeight * dpr;
         ctx.scale(dpr, dpr);
-
         const colors = ['#FFF2C6', '#F4C358', '#E09A26', '#FF6B6B', '#FFFFFF', '#FFDD83'];
         const pieces = Array.from({ length: 90 }, () => ({
-          x: Math.random() * window.innerWidth,
-          y: -20 - Math.random() * window.innerHeight * 0.4,
-          w: 6 + Math.random() * 6,
-          h: 4 + Math.random() * 6,
-          vx: (Math.random() - 0.5) * 3.2,
-          vy: 2.5 + Math.random() * 3.6,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.18,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          life: 0
+          x: Math.random() * window.innerWidth, y: -20 - Math.random() * window.innerHeight * 0.4,
+          w: 6 + Math.random() * 6, h: 4 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 3.2, vy: 2.5 + Math.random() * 3.6,
+          rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.18,
+          color: colors[Math.floor(Math.random() * colors.length)]
         }));
-
         let frame = 0;
         function tick() {
           frame++;
           ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
           let alive = 0;
           for (const p of pieces) {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.rot += p.vrot;
-            p.vy += 0.04;
+            p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.vy += 0.04;
             if (p.y < window.innerHeight + 30 && frame < 220) {
               alive++;
-              ctx.save();
-              ctx.translate(p.x, p.y);
-              ctx.rotate(p.rot);
+              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
               ctx.globalAlpha = Math.max(0, 1 - frame / 220);
-              ctx.fillStyle = p.color;
-              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
               ctx.restore();
             }
           }
-          if (alive > 0) {
-            requestAnimationFrame(tick);
-          } else {
-            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-          }
+          if (alive > 0) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
         }
         requestAnimationFrame(tick);
       }
 
-      // === Bind Events ===
-      elBtnDraw.addEventListener('click', performDraw);
-      elBtnAuto.addEventListener('click', toggleAuto);
+      // ============================================================
+      // 10. Event Bindings & Keyboard Shortcuts
+      // ============================================================
+      document.getElementById('entry-draw').addEventListener('click', () => switchView('draw'));
+      document.getElementById('entry-quiz').addEventListener('click', () => switchView('quiz'));
+      document.getElementById('btn-draw-home').addEventListener('click', () => switchView('home'));
+      document.getElementById('btn-quiz-home').addEventListener('click', () => switchView('home'));
+
+      document.getElementById('home-btn-sound').addEventListener('click', toggleSound);
+      document.getElementById('btn-sound').addEventListener('click', toggleSound);
+      document.getElementById('btn-quiz-sound').addEventListener('click', toggleSound);
+
+      document.getElementById('home-btn-bigscreen').addEventListener('click', () => toggleBigScreen());
+      document.getElementById('btn-bigscreen').addEventListener('click', () => toggleBigScreen());
+      document.getElementById('btn-quiz-bigscreen').addEventListener('click', () => toggleBigScreen());
+      document.getElementById('btn-exit-bigscreen').addEventListener('click', () => toggleBigScreen(false));
+
+      document.getElementById('home-btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-draw').addEventListener('click', performDraw);
+      document.getElementById('btn-auto').addEventListener('click', toggleAuto);
+      document.getElementById('btn-undo').addEventListener('click', handleUndo);
       document.getElementById('btn-roster').addEventListener('click', openRosterModal);
       document.getElementById('btn-summary').addEventListener('click', openSummaryModal);
       document.getElementById('btn-reset').addEventListener('click', resetAll);
+      document.getElementById('btn-cancel-swap').addEventListener('click', () => {
+        selectedSeat = null; renderTables(); updateDrawUI();
+      });
+
+      document.getElementById('btn-quiz-random').addEventListener('click', pickRandomQuiz);
+      document.getElementById('btn-quiz-edit').addEventListener('click', openQuizEditor);
+      document.getElementById('btn-quiz-reset').addEventListener('click', resetQuizBoard);
+      document.getElementById('quiz-modal-close').addEventListener('click', closeQuizModal);
+      document.getElementById('quiz-edit-close').addEventListener('click', () => elQuizEditMask.classList.remove('show'));
+      document.getElementById('btn-quiz-save').addEventListener('click', saveQuizEdit);
+      document.getElementById('btn-quiz-restore').addEventListener('click', restoreDefaultQuiz);
+
       document.getElementById('modal-close').addEventListener('click', closeModal);
-      document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
-      elModalMask.addEventListener('click', (e) => {
-        if (e.target === elModalMask) closeModal();
+      document.getElementById('settings-close').addEventListener('click', () => elSettingsMask.classList.remove('show'));
+      document.getElementById('settings-cancel').addEventListener('click', () => elSettingsMask.classList.remove('show'));
+      document.getElementById('settings-save').addEventListener('click', applySettingsSave);
+
+      document.querySelectorAll('#settings-mask .tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settingsTab = btn.getAttribute('data-tab');
+          setSettingsError('');
+          renderSettingsPane();
+        });
+      });
+
+      elModalMask.addEventListener('click', (e) => { if (e.target === elModalMask) closeModal(); });
+      elQuizModalMask.addEventListener('click', (e) => { if (e.target === elQuizModalMask) closeQuizModal(); });
+      elQuizEditMask.addEventListener('click', (e) => { if (e.target === elQuizEditMask) elQuizEditMask.classList.remove('show'); });
+      elSettingsMask.addEventListener('click', (e) => { if (e.target === elSettingsMask) elSettingsMask.classList.remove('show'); });
+
+      window.addEventListener('resize', () => { if (activeView === 'draw') renderTables(); });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+        if (e.key === 'Escape') {
+          if (elQuizModalMask.classList.contains('show')) { closeQuizModal(); return; }
+          if (elQuizEditMask.classList.contains('show')) { elQuizEditMask.classList.remove('show'); return; }
+          if (elSettingsMask.classList.contains('show')) { elSettingsMask.classList.remove('show'); return; }
+          if (elModalMask.classList.contains('show')) { closeModal(); return; }
+          if (document.body.classList.contains('big-screen')) { toggleBigScreen(false); return; }
+        }
+        if (e.key === 'f' || e.key === 'F') {
+          toggleBigScreen();
+          return;
+        }
+        if (elQuizModalMask.classList.contains('show')) {
+          if ((e.key === ' ' || e.key === 'Enter') && openQuizId !== null && !quizState.revealedIds.includes(openQuizId)) {
+            e.preventDefault();
+            revealCurrentQuiz();
+          }
+          return;
+        }
+        if (elSettingsMask.classList.contains('show') || elQuizEditMask.classList.contains('show') || elModalMask.classList.contains('show')) return;
+
+        if (activeView === 'draw') {
+          if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); performDraw(); }
+          else if (e.key === 'a' || e.key === 'A') toggleAuto();
+          else if (e.key === 'z' || e.key === 'Z') handleUndo();
+        } else if (activeView === 'quiz') {
+          if (e.key === 'r' || e.key === 'R') pickRandomQuiz();
+          else if (/^[0-9]$/.test(e.key)) {
+            const num = e.key === '0' ? 10 : Number(e.key);
+            if (num >= 1 && num <= quizState.questions.length) openQuizModal(num);
+          }
+        }
       });
 
       // Init
+      const restored = loadPersisted();
+      syncHeaderMeta();
+      renderHome();
       renderTables();
-      updateStatusUI();
+      updateDrawUI();
+      syncRevealCardIdle();
+      renderQuizBoard();
+      if (restored) {
+        showToast('已自动恢复上次活动进度');
+      }
     })();
   </script>
 </body>

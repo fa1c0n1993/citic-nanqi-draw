@@ -172,13 +172,17 @@
     }
 
     .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       appearance: none;
       border: 1px solid rgba(242, 203, 116, 0.4);
       background: rgba(255, 240, 200, 0.1);
       color: var(--gold-1);
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 9px;
+      padding: 4px 10px;
+      line-height: 1.25;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
@@ -689,6 +693,9 @@
 
     .draw-btn {
       flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       appearance: none;
       border: none;
       border-radius: 14px;
@@ -696,6 +703,7 @@
       font-size: 16px;
       font-weight: 800;
       letter-spacing: 1px;
+      line-height: 1.2;
       color: #541400;
       background: linear-gradient(180deg, #FFF0B8 0%, #F4C358 55%, #D38E20 100%);
       box-shadow:
@@ -724,12 +732,16 @@
     }
 
     .auto-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       appearance: none;
       border: 1px solid rgba(242, 203, 116, 0.52);
       border-radius: 14px;
       padding: 0 13px;
       font-size: 12px;
       font-weight: 700;
+      line-height: 1.2;
       color: var(--gold-1);
       background: rgba(255, 224, 150, 0.12);
       cursor: pointer;
@@ -1237,6 +1249,9 @@
     }
 
     .modal-close {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       appearance: none;
       border: none;
       background: rgba(255, 255, 255, 0.14);
@@ -1342,11 +1357,15 @@
     .btn-primary-sm,
     .btn-secondary-sm {
       flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       appearance: none;
       border-radius: 12px;
       padding: 10px 12px;
       font-size: 13.5px;
       font-weight: 800;
+      line-height: 1.2;
       cursor: pointer;
     }
 
@@ -1645,12 +1664,6 @@
         <h1 class="title">有奖问答互动</h1>
         <div class="toolbar-row">
           <button class="mini-btn" id="btn-quiz-home" type="button">← 首页</button>
-          <span id="quiz-progress-pill" class="phase-pill">
-            <span class="phase-dot"></span>
-            <span id="quiz-progress-text">已公开 0/10 题 · 8气氛 + 2业务</span>
-          </span>
-        </div>
-        <div class="toolbar-row">
           <button class="mini-btn" id="btn-quiz-sound" type="button">🔊</button>
           <button class="mini-btn" id="btn-quiz-bigscreen" type="button">大屏</button>
           <button class="mini-btn" id="btn-quiz-edit" type="button">编辑题库</button>
@@ -3276,14 +3289,8 @@
       function renderQuizBoard() {
         const qs = quizState.questions;
         const revealedSet = new Set(quizState.revealedIds.map(Number));
-        const funCount = qs.filter((q) => q.category !== 'banking').length;
-        const bankCount = qs.filter((q) => q.category === 'banking').length;
         const doneCount = revealedSet.size;
         const leftCount = qs.length - doneCount;
-
-        const pill = document.getElementById('quiz-progress-pill');
-        pill.classList.toggle('done', leftCount === 0);
-        document.getElementById('quiz-progress-text').textContent = '已公开 ' + doneCount + '/' + qs.length + ' 题 · ' + funCount + '气氛 + ' + bankCount + '业务';
 
         const btnRand = document.getElementById('btn-quiz-random');
         if (leftCount === 0) {

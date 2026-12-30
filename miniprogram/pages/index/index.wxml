@@ -125,12 +125,6 @@
       <view class="title">有奖问答互动</view>
       <view class="status-bar">
         <view class="mini-btn" bindtap="backToHome">← 首页</view>
-        <view class="phase-pill {{quizRemainingCount === 0 ? 'done' : ''}}">
-          <view class="phase-dot"></view>
-          <text>{{quizHeaderSummary}}</text>
-        </view>
-      </view>
-      <view class="status-bar">
         <view class="mini-btn" bindtap="toggleSound">{{soundEnabled ? '🔊' : '🔇'}}</view>
         <view class="mini-btn {{bigScreenMode ? 'active' : ''}}" bindtap="toggleBigScreen">{{bigScreenMode ? '退出大屏' : '大屏'}}</view>
         <view class="mini-btn" bindtap="openQuizEditor">编辑题库</view>

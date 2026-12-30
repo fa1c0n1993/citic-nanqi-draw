@@ -54,13 +54,6 @@
   text-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.36);
 }
 
-.home-sub {
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  line-height: 1.5;
-  color: rgba(255, 238, 200, 0.85);
-}
-
 .home-grid {
   display: flex;
   flex-direction: column;
@@ -120,12 +113,6 @@
   font-weight: 800;
   color: #fff2c6;
   letter-spacing: 2rpx;
-}
-
-.entry-desc {
-  font-size: 23rpx;
-  line-height: 1.5;
-  color: rgba(255, 240, 212, 0.84);
 }
 
 .entry-cta {

@@ -7,7 +7,6 @@
     <view class="home-hero">
       <view class="brand-tag">{{subtitle}}</view>
       <view class="home-title">中信银行南七支行活动助手</view>
-      <view class="home-sub">请选择今晚要开启的互动环节，两个环节进度自动保存，随时切换不丢失。</view>
     </view>
 
     <view class="home-grid">
@@ -17,7 +16,6 @@
           <view class="entry-badge {{drawProgressDone ? 'done' : ''}}">{{drawProgressText}}</view>
         </view>
         <view class="entry-title">圆桌分桌抽签</view>
-        <view class="entry-desc">三桌圆桌顺序/随机抽签、飞入动画、点击换座、撤销重抽、规则约束与分桌海报导出。</view>
         <view class="entry-cta">进入抽签 →</view>
       </view>
 
@@ -27,7 +25,6 @@
           <view class="entry-badge {{quizProgressDone ? 'done' : ''}}">{{quizProgressText}}</view>
         </view>
         <view class="entry-title">有奖问答互动</view>
-        <view class="entry-desc">精选 10 道题目（8 道活跃气氛 + 2 道银行业务），点击盲盒选题作答，揭晓后自动转为「已公开」。</view>
         <view class="entry-cta">进入问答 →</view>
       </view>
     </view>

@@ -89,7 +89,6 @@ Page({
 
     // Quiz view state
     quizCards: [],
-    quizHeaderSummary: '已公开 0/10 题 · 8气氛 + 2业务',
     quizRevealedCount: 0,
     quizRemainingCount: 10,
     rollingQuizId: -1,
@@ -274,8 +273,6 @@ Page({
     }
 
     const revealedSet = new Set((qs.revealedIds || []).map(Number));
-    const funCount = qs.questions.filter((q) => q.category !== 'banking').length;
-    const bankCount = qs.questions.filter((q) => q.category === 'banking').length;
     const quizCards = qs.questions.map((q) => {
       const isRevealed = revealedSet.has(q.id);
       return {
@@ -349,8 +346,7 @@ Page({
       selectedSeatName,
       quizCards,
       quizRevealedCount: qDone,
-      quizRemainingCount: qTotal - qDone,
-      quizHeaderSummary: `已公开 ${qDone}/${qTotal} 题 · ${funCount}气氛 + ${bankCount}业务`
+      quizRemainingCount: qTotal - qDone
     };
 
     if (extra) Object.assign(payload, extra);

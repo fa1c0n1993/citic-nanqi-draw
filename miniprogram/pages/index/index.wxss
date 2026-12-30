@@ -85,18 +85,24 @@
 .entry-icon {
   width: 82rpx;
   height: 82rpx;
-  line-height: 82rpx;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 22rpx;
   font-size: 46rpx;
+  line-height: 1;
   background: linear-gradient(180deg, #fff0b8 0%, #e7a934 100%);
 }
 
 .entry-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
   font-size: 21rpx;
   font-weight: 700;
+  line-height: 1.25;
   color: #fff2c6;
   background: rgba(42, 3, 6, 0.72);
   border: 1rpx solid rgba(242, 203, 116, 0.48);
@@ -154,13 +160,15 @@
 }
 
 .phase-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8rpx;
-  padding: 5rpx 18rpx;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
   font-size: 20rpx;
   font-weight: 600;
+  line-height: 1.25;
   color: #fff2c6;
   background: rgba(58, 4, 8, 0.6);
   border: 1rpx solid rgba(242, 203, 116, 0.48);
@@ -180,10 +188,14 @@
 }
 
 .mini-btn {
-  padding: 5rpx 16rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
   font-size: 20rpx;
   font-weight: 600;
+  line-height: 1.25;
   color: #fff2c6;
   background: rgba(255, 240, 200, 0.12);
   border: 1rpx solid rgba(242, 203, 116, 0.4);
@@ -213,10 +225,14 @@
 }
 
 .swap-cancel {
-  padding: 2rpx 12rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 12rpx;
   border-radius: 999rpx;
   background: rgba(6, 44, 45, 0.16);
   font-size: 19rpx;
+  line-height: 1.2;
 }
 
 /* ========== 圆桌舞台 ========== */
@@ -455,20 +471,28 @@
 }
 
 .quiz-public-pill {
-  padding: 2rpx 10rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 10rpx;
   border-radius: 999rpx;
   font-size: 17rpx;
   font-weight: 800;
+  line-height: 1.2;
   color: #0d5c34;
   background: #d5f8e4;
   border: 1rpx solid #6edb9b;
 }
 
 .quiz-cat-pill {
-  padding: 2rpx 10rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 10rpx;
   border-radius: 999rpx;
   font-size: 18rpx;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .quiz-cat-pill.fun { background: rgba(168, 18, 29, 0.14); color: #8c0d16; }
@@ -522,9 +546,16 @@
 
 .draw-btn {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0;
   margin: 0;
+  padding: 0 24rpx;
   height: 86rpx;
-  line-height: 86rpx;
+  line-height: 1.2;
+  box-sizing: border-box;
   border-radius: 22rpx;
   font-size: 29rpx;
   font-weight: 800;
@@ -540,13 +571,21 @@
 }
 
 .auto-btn {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0;
   margin: 0;
-  padding: 0 22rpx;
+  padding: 0 26rpx;
   height: 86rpx;
-  line-height: 86rpx;
+  line-height: 1.2;
+  box-sizing: border-box;
   border-radius: 22rpx;
   font-size: 23rpx;
   font-weight: 700;
+  white-space: nowrap;
   color: #fff2c6;
   background: rgba(255, 224, 150, 0.14);
   border: 1rpx solid rgba(242, 203, 116, 0.54);
@@ -633,10 +672,12 @@
 .modal-title { font-size: 29rpx; font-weight: 800; color: #fff2c6; }
 
 .modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 50rpx;
   height: 50rpx;
-  line-height: 46rpx;
-  text-align: center;
+  line-height: 1;
   border-radius: 50%;
   font-size: 32rpx;
   background: rgba(255, 255, 255, 0.14);
@@ -655,9 +696,16 @@
 .btn-primary-sm,
 .btn-secondary-sm {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0;
   margin: 0;
+  padding: 0 20rpx;
   height: 76rpx;
-  line-height: 76rpx;
+  line-height: 1.2;
+  box-sizing: border-box;
   border-radius: 18rpx;
   font-size: 25rpx;
   font-weight: 800;
@@ -674,7 +722,7 @@
   border: 1rpx solid rgba(242, 203, 116, 0.5);
 }
 
-.full-btn { width: 100%; margin-top: 18rpx; }
+.full-btn { width: 100% !important; margin-top: 18rpx; }
 
 .group-card {
   background: rgba(42, 3, 6, 0.48);
@@ -696,14 +744,16 @@
 .name-chips { display: flex; flex-wrap: wrap; gap: 10rpx; }
 
 .chip {
-  padding: 5rpx 14rpx;
+  padding: 6rpx 14rpx;
   border-radius: 999rpx;
   font-size: 22rpx;
+  line-height: 1.25;
   background: rgba(255, 244, 214, 0.14);
   border: 1rpx solid rgba(242, 203, 116, 0.35);
   color: #fff8ec;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6rpx;
 }
 
@@ -734,7 +784,7 @@
 
 /* Quiz Modal */
 .quiz-meta-row { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
-.quiz-status-badge { padding: 4rpx 14rpx; border-radius: 999rpx; font-size: 20rpx; font-weight: 700; }
+.quiz-status-badge { display: inline-flex; align-items: center; justify-content: center; padding: 6rpx 14rpx; border-radius: 999rpx; font-size: 20rpx; font-weight: 700; line-height: 1.2; }
 .quiz-status-badge.pending { background: rgba(242, 203, 116, 0.22); color: #fff2c6; border: 1rpx solid rgba(242, 203, 116, 0.55); }
 .quiz-status-badge.public { background: rgba(30, 158, 99, 0.3); color: #bfffd8; border: 1rpx solid #6df2a0; }
 
@@ -800,7 +850,9 @@
 .tabs { display: flex; gap: 10rpx; margin-bottom: 18rpx; }
 .tab-btn {
   flex: 1;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 12rpx 8rpx;
   border-radius: 14rpx;
   border: 1rpx solid rgba(242, 203, 116, 0.35);
@@ -808,6 +860,7 @@
   color: rgba(255, 232, 185, 0.78);
   font-size: 23rpx;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .tab-btn.active {
@@ -860,7 +913,9 @@
 .mode-pills { display: flex; gap: 12rpx; }
 .mode-pill {
   flex: 1;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 14rpx;
   border-radius: 14rpx;
   border: 1rpx solid rgba(242, 203, 116, 0.36);
@@ -868,6 +923,7 @@
   color: #fff8ec;
   font-size: 23rpx;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .mode-pill.active { background: rgba(244, 196, 94, 0.3); border-color: #fff2c6; color: #fffdf0; }

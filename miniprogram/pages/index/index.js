@@ -13,7 +13,7 @@ const EMPLOYEES = [
 ];
 
 const TABLE_CONFIGS = [
-  { id: 0, label: '一号桌', seatCount: 9, rx: 40.5, ry: 40.5, cy: 52 },
+  { id: 0, label: '一号桌', seatCount: 9, rx: 38.5, ry: 39.5, cy: 52 },
   { id: 1, label: '二号桌', seatCount: 9, rx: 38.5, ry: 39.5, cy: 52 },
   { id: 2, label: '三号桌', seatCount: 8, rx: 38.5, ry: 39.5, cy: 52 }
 ];
@@ -185,8 +185,12 @@ Page({
     if (isLeaderPhase) {
       person = pickRandom(this.data.remainingLeaders);
       displayLabel = person.name;
-      const openTables = tables.filter((t) => !t.leader);
-      targetTable = pickRandom(openTables);
+      if (person.id === 'zhou') {
+        targetTable = tables[0];
+      } else {
+        const openOtherTables = tables.filter((t) => t.id !== 0 && !t.leader);
+        targetTable = pickRandom(openOtherTables);
+      }
       targetSeatIdx = 0;
     } else {
       person = pickRandom(this.data.remainingEmployees);
